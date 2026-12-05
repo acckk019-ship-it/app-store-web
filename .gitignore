@@ -4,3 +4,6 @@ Thumbs.db
 
 # Log files
 *.log
+
+# Local backups
+_backup_before_upgrade/

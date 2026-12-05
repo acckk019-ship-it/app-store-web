@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>App Store</title>
+<meta name="description" content="Browse and download apps.">
+<meta name="theme-color" content="#0E0E0F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233DDC97'/%3E%3Cpath d='M20 44 32 18l12 26M24.5 36h15' stroke='%2308211A' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&family=Noto+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg: #0E0E0F;
@@ -15,26 +19,38 @@
     --border: #2E2E31;
     --text-hi: #F1F1F1;
     --text-mid: #ABABAF;
-    --text-low: #6E6E72;
+    --text-low: #8A8A8F;
     --accent: #3DDC97;
     --accent-dim: #2CAF7A;
+    --accent-soft: rgba(61,220,151,0.13);
     --blue: #5B9EF5;
     --star: #F4B740;
-    --radius-sm: 6px;
-    --radius-md: 12px;
-    --radius-lg: 18px;
+    --danger: #F28B82;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --font: 'Roboto', 'Google Sans', 'Noto Sans Arabic', system-ui, sans-serif;
+    --font-ar: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    --shadow: 0 10px 30px rgba(0,0,0,0.35);
   }
   *{box-sizing:border-box;}
   html{scroll-behavior:smooth;}
   body{
     margin:0; background:var(--bg); color:var(--text-hi);
-    font-family:'Roboto', 'Google Sans', sans-serif; -webkit-font-smoothing:antialiased;
+    font-family:var(--font); -webkit-font-smoothing:antialiased;
   }
+  /* Arabic / right-to-left text gets a proper Arabic font and direction */
+  [dir="rtl"], .rtl{font-family:var(--font-ar); direction:rtl; text-align:right;}
+  /* Titles keep RTL word order but line up with the English details beside them */
+  .app-card-name[dir="rtl"], .feat-name[dir="rtl"], .hero-app-name[dir="rtl"], .hero-dev[dir="rtl"]{text-align:left;}
   a{color:inherit; text-decoration:none;}
   button{font-family:inherit; cursor:pointer;}
+  button:disabled{cursor:not-allowed;}
   img{display:block;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   ::-webkit-scrollbar{width:10px; height:10px;}
   ::-webkit-scrollbar-thumb{background:#333; border-radius:6px;}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
 
   /* SHELL */
   .shell{display:flex; min-height:100vh;}
@@ -43,389 +59,592 @@
     display:flex; flex-direction:column; align-items:center; padding:18px 0; gap:6px; position:sticky; top:0; height:100vh;
   }
   .rail-logo{
-    width:38px; height:38px; border-radius:10px; background:var(--accent); color:#08211A;
-    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; margin-bottom:18px;
+    width:40px; height:40px; border-radius:12px; background:var(--accent); color:#08211A; border:none;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; margin-bottom:18px;
   }
   .rail-btn{
     width:44px; height:44px; border-radius:50%; border:none; background:transparent; color:var(--text-mid);
-    display:flex; align-items:center; justify-content:center;
+    display:flex; align-items:center; justify-content:center; transition:background .15s, color .15s;
   }
   .rail-btn:hover{background:var(--bg-hover); color:var(--text-hi);}
-  .rail-btn.active{background:rgba(61,220,151,0.15); color:var(--accent);}
+  .rail-btn.active{background:var(--accent-soft); color:var(--accent);}
   .rail-btn svg{width:22px; height:22px;}
 
-  .main{flex:1; min-width:0;}
+  .main{flex:1; min-width:0; display:flex; flex-direction:column;}
 
   /* TOP BAR */
   .topbar{
-    position:sticky; top:0; z-index:5; background:rgba(14,14,15,0.92); backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; gap:18px;
+    position:sticky; top:0; z-index:5; background:rgba(14,14,15,0.9); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; gap:14px;
   }
+  .brand{display:flex; align-items:center; gap:10px; font-family:'Google Sans', var(--font); font-size:18px; font-weight:500; white-space:nowrap;}
+  .brand .rail-logo{margin:0; width:32px; height:32px; font-size:14px; border-radius:9px;}
+  .brand-mobile{display:none;}
   .search-wrap{
     flex:1; max-width:560px; display:flex; align-items:center; gap:10px;
-    background:var(--bg-card); border:1px solid var(--border); border-radius:24px; padding:9px 16px;
+    background:var(--bg-card); border:1px solid var(--border); border-radius:24px; padding:9px 12px 9px 16px;
+    transition:border-color .15s;
   }
+  .search-wrap:focus-within{border-color:var(--accent);}
   .search-wrap svg{width:18px; height:18px; color:var(--text-low); flex-shrink:0;}
-  .search-wrap input{
-    flex:1; background:none; border:none; color:var(--text-hi); font-size:14px; outline:none;
-  }
+  .search-wrap input[type=text]{flex:1; min-width:0; background:none; border:none; padding:0; border-radius:0; color:var(--text-hi); font-size:14px; outline:none; font-family:inherit;}
   .search-wrap input::placeholder{color:var(--text-low);}
+  .search-clear{display:none; background:none; border:none; color:var(--text-low); padding:2px; border-radius:50%;}
+  .search-clear:hover{color:var(--text-hi);}
+  .search-wrap.has-text .search-clear{display:flex;}
+  .kbd{font-size:11px; color:var(--text-low); border:1px solid var(--border); border-radius:5px; padding:1px 6px;}
+  .search-wrap.has-text .kbd{display:none;}
+  .topbar-actions{margin-left:auto; display:flex; align-items:center; gap:10px;}
+  .admin-badge{
+    display:none; align-items:center; gap:6px; font-size:12px; background:var(--accent-soft); color:var(--accent);
+    border:1px solid rgba(61,220,151,0.3); padding:6px 12px; border-radius:12px; font-weight:500; white-space:nowrap;
+  }
+  .admin-badge .dot{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite;}
   .upload-btn{
-    margin-left:auto; display:flex; align-items:center; gap:8px; background:var(--bg-card); color:var(--text-hi);
-    border:1px solid var(--border); padding:9px 18px; border-radius:20px; font-size:13px; font-weight:500;
+    display:flex; align-items:center; gap:8px; background:var(--bg-card); color:var(--text-hi);
+    border:1px solid var(--border); padding:9px 18px; border-radius:20px; font-size:13px; font-weight:500; white-space:nowrap;
   }
   .upload-btn:hover{background:var(--bg-hover);}
   .upload-btn svg{width:16px; height:16px;}
+  .icon-btn{display:none; width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--bg-card); color:var(--text-mid); align-items:center; justify-content:center;}
+  .icon-btn svg{width:18px; height:18px;}
 
-  .content{padding:24px 28px 60px;}
+  .content{padding:24px 28px 40px; flex:1; width:100%; max-width:1440px;}
 
-  /* CATEGORY CHIPS */
-  .chip-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px;}
+  /* FEATURED */
+  .featured{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(320px, 1fr); gap:18px; overflow-x:auto; scroll-snap-type:x mandatory; margin-bottom:28px; padding-bottom:4px;}
+  .feat-card{
+    position:relative; height:230px; border-radius:var(--radius-lg); overflow:hidden; background:var(--bg-card);
+    border:1px solid var(--border); scroll-snap-align:start; cursor:pointer; text-align:left; padding:0; color:inherit;
+  }
+  .feat-card > img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .4s ease;}
+  .feat-card:hover > img{transform:scale(1.03);}
+  .feat-card::after{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 25%, rgba(0,0,0,0.88) 100%);}
+  .feat-info{position:absolute; left:18px; right:18px; bottom:16px; z-index:1; display:flex; align-items:center; gap:14px;}
+  .feat-label{position:absolute; top:14px; left:16px; z-index:1; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; background:rgba(14,14,15,.75); color:var(--accent); padding:5px 10px; border-radius:20px;}
+  .feat-text{min-width:0; flex:1;}
+  .feat-name{font-size:19px; font-weight:500; margin:0 0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .feat-sub{font-size:12.5px; color:#d0d0d4; margin:0;}
+
+  /* CATEGORY CHIPS + TOOLBAR */
+  .toolbar{display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap;}
+  .chip-row{display:flex; gap:10px; flex-wrap:wrap; flex:1;}
   .chip{
     font-size:13px; font-weight:500; padding:8px 16px; border-radius:20px; border:1px solid var(--border);
-    background:var(--bg-card); color:var(--text-mid);
+    background:var(--bg-card); color:var(--text-mid); display:flex; align-items:center; gap:7px; transition:background .15s;
   }
   .chip:hover{background:var(--bg-hover);}
   .chip.active{background:var(--text-hi); color:#0E0E0F; border-color:var(--text-hi);}
-
-  h2.section-title{font-size:20px; font-weight:500; margin:0 0 16px; letter-spacing:-0.01em;}
+  .chip .count{font-size:11px; opacity:.65;}
+  .sort-select{
+    background:var(--bg-card); color:var(--text-mid); border:1px solid var(--border); border-radius:20px;
+    padding:8px 14px; font-size:13px; font-family:inherit; cursor:pointer;
+  }
+  .section-head{display:flex; align-items:baseline; gap:10px; margin:0 0 16px;}
+  h2.section-title{font-size:20px; font-weight:500; margin:0; letter-spacing:-0.01em;}
+  .section-count{font-size:13px; color:var(--text-low);}
 
   /* GRID */
-  .grid{
-    display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:18px;
-  }
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:18px;}
   .app-card{
     background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md);
-    padding:14px; display:flex; flex-direction:column; gap:10px;
+    padding:16px; display:flex; flex-direction:column; gap:12px; cursor:pointer;
+    transition:background .15s, transform .15s, border-color .15s, box-shadow .15s;
   }
-  .app-card:hover{background:var(--bg-hover); cursor:pointer;}
+  .app-card:hover{background:var(--bg-hover); transform:translateY(-2px); border-color:#3a3a3e; box-shadow:var(--shadow);}
   .app-card-top{display:flex; gap:12px; align-items:flex-start;}
   .app-icon{
     width:56px; height:56px; border-radius:14px; flex-shrink:0; object-fit:cover;
     background:var(--bg-raised); display:flex; align-items:center; justify-content:center;
-    font-weight:700; font-size:20px; color:var(--text-mid);
+    font-weight:700; font-size:20px; color:var(--text-mid); border:1px solid var(--border);
   }
-  .app-card-info{min-width:0;}
-  .app-card-name{font-size:14px; font-weight:500; margin:0 0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .app-card-info{min-width:0; flex:1;}
+  .app-card-name{font-size:15px; font-weight:500; margin:0 0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .app-card-cat{font-size:12px; color:var(--text-low); margin:0 0 5px;}
   .rating-row{display:flex; align-items:center; gap:4px; font-size:12px; color:var(--text-mid);}
   .rating-row svg{width:13px; height:13px; color:var(--star); flex-shrink:0;}
-  .app-card-desc{font-size:12.5px; color:var(--text-mid); line-height:1.5; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:0;}
-  .card-install-row{display:flex; align-items:center; justify-content:space-between; margin-top:2px;}
-  .ver-chip{font-size:11px; color:var(--text-low);}
+  .new-badge{font-size:10.5px; font-weight:700; letter-spacing:.04em; color:var(--accent); background:var(--accent-soft); padding:2px 8px; border-radius:10px;}
+  .app-card-desc{font-size:13px; color:var(--text-mid); line-height:1.6; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:0; min-height:3.2em;}
+  .card-install-row{display:flex; align-items:center; justify-content:space-between; margin-top:auto; gap:8px;}
+  .ver-chip{font-size:11.5px; color:var(--text-low);}
   .install-btn-sm{
-    background:var(--accent); color:#08211A; border:none; padding:7px 16px; border-radius:16px;
-    font-size:12.5px; font-weight:700;
+    background:var(--accent); color:#08211A; border:none; padding:8px 18px; border-radius:18px;
+    font-size:12.5px; font-weight:700; transition:background .15s;
   }
   .install-btn-sm:hover{background:var(--accent-dim);}
-  .empty-note{color:var(--text-low); font-size:14px; padding:60px 0; text-align:center;}
+  .install-btn-sm:disabled, .install-btn-lg:disabled{background:var(--bg-hover); color:var(--text-low);}
+  .empty-note{color:var(--text-low); font-size:14px; padding:60px 0; text-align:center; grid-column:1/-1;}
+  .empty-note svg{width:44px; height:44px; margin:0 auto 12px; display:block; opacity:.6;}
+
+  /* SKELETON */
+  .skeleton{background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); height:178px; position:relative; overflow:hidden;}
+  .skeleton::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent); animation:shimmer 1.3s infinite;}
+  @keyframes shimmer{from{transform:translateX(-100%)} to{transform:translateX(100%)}}
 
   /* DETAIL VIEW */
   .detail{display:none;}
-  .detail.open{display:block;}
+  .detail.open{display:block; animation:fadeIn .2s ease-out;}
   .home-view.hidden{display:none;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
 
-  .hero-banner{
-    position:relative; height:340px; border-radius:var(--radius-lg); overflow:hidden; background:var(--bg-card);
-    margin-bottom:0;
-  }
-  .hero-banner img{width:100%; height:100%; object-fit:cover;}
+  .hero-banner{position:relative; height:320px; border-radius:var(--radius-lg); overflow:hidden; background:var(--bg-card);}
+  .hero-banner > img{width:100%; height:100%; object-fit:cover; filter:saturate(1.05);}
   .hero-banner-fallback{
     width:100%; height:100%; display:flex; align-items:center; justify-content:center;
-    font-size:64px; font-weight:700; color:var(--text-low); background:linear-gradient(135deg, var(--bg-card), var(--bg-raised));
+    font-size:64px; font-weight:700; color:var(--text-low); background:radial-gradient(circle at 30% 20%, #23463a, var(--bg-raised) 60%);
   }
-  .hero-overlay{position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.85) 100%);}
+  .hero-overlay{position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.88) 100%);}
   .back-btn{
-    position:absolute; top:18px; left:18px; width:40px; height:40px; border-radius:50%; border:none;
+    position:absolute; top:18px; left:18px; width:42px; height:42px; border-radius:50%; border:none;
     background:rgba(20,20,22,0.7); color:#fff; display:flex; align-items:center; justify-content:center; z-index:2;
   }
   .back-btn:hover{background:rgba(20,20,22,0.95);}
   .back-btn svg{width:20px; height:20px;}
-  .hero-text{position:absolute; left:28px; bottom:26px; right:28px; z-index:2;}
-  .hero-app-name{font-size:34px; font-weight:500; margin:0 0 6px; letter-spacing:-0.01em;}
-  .hero-dev{font-size:14px; color:var(--accent); margin:0 0 12px;}
+  .share-btn{left:auto; right:18px;}
+  .hero-text{position:absolute; left:28px; bottom:24px; right:28px; z-index:2; display:flex; align-items:flex-end; gap:18px;}
+  .hero-text .app-icon{width:84px; height:84px; border-radius:20px; font-size:30px; box-shadow:var(--shadow);}
+  .hero-titles{min-width:0; flex:1;}
+  .hero-app-name{font-size:32px; font-weight:500; margin:0 0 6px; letter-spacing:-0.01em; line-height:1.25;}
+  .hero-dev{font-size:14px; color:var(--accent); margin:0;}
 
-  .detail-stats-row{display:flex; align-items:center; gap:28px; padding:20px 4px; border-bottom:1px solid var(--border); margin-bottom:24px; flex-wrap:wrap;}
-  .stat-block{display:flex; flex-direction:column; gap:2px;}
-  .stat-block .val{font-size:14px; font-weight:500; display:flex; align-items:center; gap:4px;}
+  .detail-stats-row{display:flex; align-items:center; gap:0; padding:20px 4px; border-bottom:1px solid var(--border); margin-bottom:24px; flex-wrap:wrap; row-gap:14px;}
+  .stat-block{display:flex; flex-direction:column; gap:3px; padding:0 24px; border-right:1px solid var(--border);}
+  .stat-block:first-child{padding-left:0;}
+  .stat-block:nth-last-child(2){border-right:none;}
+  .stat-block .val{font-size:14.5px; font-weight:500; display:flex; align-items:center; gap:4px;}
   .stat-block .val svg{width:14px; height:14px; color:var(--star);}
-  .stat-block .lbl{font-size:11px; color:var(--text-low);}
+  .stat-block .lbl{font-size:11.5px; color:var(--text-low);}
   .install-btn-lg{
-    background:var(--accent); color:#08211A; border:none; padding:12px 34px; border-radius:22px;
-    font-size:14px; font-weight:700; margin-left:auto;
+    background:var(--accent); color:#08211A; border:none; padding:13px 36px; border-radius:24px;
+    font-size:14px; font-weight:700; margin-left:auto; display:flex; align-items:center; gap:8px; transition:background .15s;
   }
+  .install-btn-lg svg{width:18px; height:18px;}
   .install-btn-lg:hover{background:var(--accent-dim);}
 
-  .screens-row{display:flex; gap:12px; overflow-x:auto; padding-bottom:22px; margin-bottom:6px;}
-  .screens-row img{
-    height:260px; border-radius:var(--radius-sm); flex-shrink:0; object-fit:cover; background:var(--bg-card);
-  }
+  .detail-section-title{font-size:17px; font-weight:500; margin:0 0 12px;}
+  .screens-row{display:flex; gap:12px; overflow-x:auto; padding-bottom:12px; margin-bottom:26px; scroll-snap-type:x mandatory;}
+  .screens-row button{padding:0; border:1px solid var(--border); background:var(--bg-card); border-radius:var(--radius-sm); flex-shrink:0; scroll-snap-align:start; overflow:hidden;}
+  .screens-row img{height:280px; width:auto; object-fit:cover; transition:transform .25s;}
+  .screens-row button:hover img{transform:scale(1.03);}
 
-  .detail-desc{font-size:14px; line-height:1.7; color:var(--text-mid); max-width:760px; margin:0 0 32px; white-space:pre-line;}
+  .detail-cols{display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:36px; align-items:start;}
+  .detail-desc{font-size:14.5px; line-height:1.8; color:var(--text-mid); margin:0 0 32px; white-space:pre-line;}
+  .info-card{background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); padding:6px 18px;}
+  .info-row{display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); font-size:13px;}
+  .info-row:last-child{border-bottom:none;}
+  .info-row span:first-child{color:var(--text-low);}
+  .info-row span:last-child{text-align:right; overflow-wrap:anywhere;}
 
   .manifest-block{margin-bottom:40px;}
-  .ver-row{
-    display:flex; gap:16px; padding:14px 0; border-bottom:1px solid var(--border); align-items:baseline;
-  }
-  .ver-row:last-child{border-bottom:none;}
+  .ver-row{display:flex; gap:16px; padding:14px 0; border-bottom:1px solid var(--border); align-items:baseline;}
+  .ver-row:last-of-type{border-bottom:none;}
   .ver-tag{
-    font-size:13px; font-weight:700; color:var(--accent); background:rgba(61,220,151,0.12);
+    font-size:13px; font-weight:700; color:var(--accent); background:var(--accent-soft);
     padding:4px 11px; border-radius:6px; flex-shrink:0; min-width:70px; text-align:center;
   }
+  .ver-tag.latest{background:var(--accent); color:#08211A;}
   .ver-info{flex:1; min-width:0;}
   .ver-date{font-size:12px; color:var(--text-low); margin-bottom:3px;}
-  .ver-notes{font-size:13.5px; color:var(--text-mid); line-height:1.55;}
-  .ver-dl{font-size:12.5px; color:var(--blue); background:none; border:none; white-space:nowrap;}
+  .ver-notes{font-size:13.5px; color:var(--text-mid); line-height:1.6;}
+  .ver-dl{font-size:12.5px; color:var(--blue); background:none; border:none; white-space:nowrap; padding:4px;}
   .ver-dl:hover{text-decoration:underline;}
+  .ver-dl:disabled{color:var(--text-low); text-decoration:none;}
   .add-ver-btn{
     margin-top:14px; font-size:12.5px; color:var(--text-mid); background:none; border:1px dashed var(--border);
-    padding:8px 14px; border-radius:var(--radius-sm);
+    padding:9px 14px; border-radius:var(--radius-sm);
   }
   .add-ver-btn:hover{border-color:var(--text-mid); color:var(--text-hi);}
 
-  /* UPLOAD MODAL */
+  /* MODALS */
   .modal-backdrop{
-    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:20;
-    align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 20px;
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:20;
+    align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 20px; backdrop-filter:blur(3px);
   }
   .modal-backdrop.open{display:flex;}
   .modal{
     background:var(--bg-raised); border:1px solid var(--border); border-radius:var(--radius-lg);
-    max-width:640px; width:100%; padding:28px 30px 32px; margin-bottom:40px;
+    max-width:640px; width:100%; padding:28px 30px 30px; margin-bottom:40px; box-shadow:0 24px 80px rgba(0,0,0,0.55);
+    animation:dlModalIn .18s ease-out; position:relative;
   }
+  .modal-close{position:absolute; top:16px; right:16px; width:34px; height:34px; border-radius:50%; border:none; background:transparent; color:var(--text-low); display:flex; align-items:center; justify-content:center;}
+  .modal-close:hover{background:var(--bg-hover); color:var(--text-hi);}
+  .modal-close svg{width:18px; height:18px;}
   .modal-title{font-size:19px; font-weight:500; margin:0 0 4px;}
-  .modal-sub{font-size:13px; color:var(--text-low); margin:0 0 22px; line-height:1.5;}
+  .modal-sub{font-size:13px; color:var(--text-low); margin:0 0 22px; line-height:1.55;}
   .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
   .form-grid .full{grid-column:1 / -1;}
+  .form-section{grid-column:1/-1; border-bottom:1px solid var(--border); padding-bottom:8px; margin-top:8px; font-weight:700; color:var(--accent); font-size:13.5px;}
+  .check-row{grid-column:1/-1; display:flex; align-items:center; gap:8px;}
+  .check-row input{width:18px; height:18px; accent-color:var(--accent); cursor:pointer;}
+  .check-row label{margin:0; cursor:pointer; font-size:13.5px; color:var(--text-hi);}
   label{font-size:12px; color:var(--text-mid); display:block; margin-bottom:6px; font-weight:500;}
+  .req{color:var(--accent);}
   input[type=text], input[type=url], input[type=password], textarea{
     width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text-hi);
     padding:10px 12px; font-size:13.5px; border-radius:var(--radius-sm); font-family:inherit;
   }
-  textarea{resize:vertical; min-height:56px;}
+  textarea{resize:vertical; min-height:64px; line-height:1.5;}
   input:focus, textarea:focus{outline:none; border-color:var(--accent);}
   .file-drop{
-    border:1px dashed var(--border); border-radius:var(--radius-sm); padding:14px; text-align:center;
-    font-size:12.5px; color:var(--text-low); cursor:pointer; background:var(--bg);
+    border:1px dashed var(--border); border-radius:var(--radius-sm); padding:16px; text-align:center;
+    font-size:12.5px; color:var(--text-low); cursor:pointer; background:var(--bg); transition:border-color .15s, color .15s, background .15s;
   }
-  .file-drop:hover{border-color:var(--accent); color:var(--text-mid);}
+  .file-drop:hover, .file-drop.drag{border-color:var(--accent); color:var(--text-mid); background:rgba(61,220,151,0.04);}
   .file-drop input{display:none;}
   .preview-row{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}
   .preview-row img{width:52px; height:52px; border-radius:8px; object-fit:cover; border:1px solid var(--border);}
   .preview-icon{width:52px; height:52px; border-radius:12px; object-fit:cover; border:1px solid var(--border); margin-top:8px;}
+  .file-note{font-size:12.5px; color:var(--text-mid); margin-top:6px;}
+  .or-sep{font-size:11.5px; color:var(--text-low); text-align:center; margin:8px 0;}
   .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:24px;}
   .btn-secondary{background:transparent; color:var(--text-mid); border:1px solid var(--border); padding:10px 18px; border-radius:20px; font-size:13px;}
   .btn-secondary:hover{background:var(--bg-hover);}
-  .btn-primary{background:var(--accent); color:#08211A; border:none; padding:10px 22px; border-radius:20px; font-size:13px; font-weight:700;}
+  .btn-primary{background:var(--accent); color:#08211A; border:none; padding:10px 22px; border-radius:20px; font-size:13px; font-weight:700; display:inline-flex; align-items:center; gap:8px;}
   .btn-primary:hover{background:var(--accent-dim);}
-  .form-error{font-size:12.5px; color:#F28B82; margin-top:12px;}
+  .btn-primary:disabled{opacity:.6;}
+  .spinner{width:14px; height:14px; border:2px solid rgba(8,33,26,.3); border-top-color:#08211A; border-radius:50%; animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .form-error{font-size:12.5px; color:var(--danger); margin:12px 0 0; min-height:1em;}
+  .form-error.info{color:var(--accent);}
 
   /* DOWNLOAD PASSWORD MODAL */
   .dl-modal-backdrop{
     display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:30;
-    align-items:center; justify-content:center; padding:20px;
-    backdrop-filter:blur(4px);
+    align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(4px);
   }
   .dl-modal-backdrop.open{display:flex;}
   .dl-modal{
     background:var(--bg-raised); border:1px solid var(--border); border-radius:var(--radius-lg);
-    max-width:420px; width:100%; padding:36px 32px 32px;
-    box-shadow:0 24px 80px rgba(0,0,0,0.6);
-    animation: dlModalIn 0.2s ease-out;
+    max-width:420px; width:100%; padding:36px 32px 32px; box-shadow:0 24px 80px rgba(0,0,0,0.6);
+    animation:dlModalIn 0.2s ease-out;
   }
-  @keyframes dlModalIn {
-    from { transform: translateY(20px) scale(0.97); opacity:0; }
-    to   { transform: translateY(0)    scale(1);    opacity:1; }
+  @keyframes dlModalIn{
+    from{transform:translateY(20px) scale(0.97); opacity:0;}
+    to{transform:translateY(0) scale(1); opacity:1;}
   }
   .dl-lock-icon{
-    width:54px; height:54px; border-radius:16px; background:rgba(61,220,151,0.12);
-    border:1px solid rgba(61,220,151,0.25); display:flex; align-items:center; justify-content:center;
-    margin:0 auto 20px;
+    width:54px; height:54px; border-radius:16px; background:var(--accent-soft);
+    border:1px solid rgba(61,220,151,0.25); display:flex; align-items:center; justify-content:center; margin:0 auto 20px;
   }
   .dl-lock-icon svg{width:26px; height:26px; color:var(--accent);}
-  .dl-modal-title{font-size:18px; font-weight:600; margin:0 0 6px; text-align:center; color:var(--text-hi);}
+  .dl-modal-title{font-size:18px; font-weight:600; margin:0 0 6px; text-align:center;}
   .dl-modal-sub{font-size:13px; color:var(--text-low); text-align:center; margin:0 0 24px; line-height:1.55;}
   .dl-input-wrap{position:relative; margin-bottom:6px;}
   .dl-input-wrap input{
     width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text-hi);
-    padding:12px 44px 12px 16px; font-size:14px; border-radius:var(--radius-md); font-family:inherit;
-    letter-spacing:0.1em;
+    padding:12px 44px 12px 16px; font-size:14px; border-radius:var(--radius-md); font-family:inherit; letter-spacing:0.1em;
   }
   .dl-input-wrap input:focus{outline:none; border-color:var(--accent);}
+  .dl-input-wrap.shake{animation:shake .35s;}
+  @keyframes shake{20%,60%{transform:translateX(-6px)} 40%,80%{transform:translateX(6px)}}
   .dl-toggle-vis{
     position:absolute; right:12px; top:50%; transform:translateY(-50%);
-    background:none; border:none; color:var(--text-low); cursor:pointer; padding:4px;
-    display:flex; align-items:center;
+    background:none; border:none; color:var(--text-low); cursor:pointer; padding:4px; display:flex; align-items:center;
   }
   .dl-toggle-vis:hover{color:var(--text-mid);}
   .dl-toggle-vis svg{width:16px; height:16px;}
-  .dl-error{font-size:12px; color:#F28B82; min-height:18px; margin-bottom:16px; text-align:center;}
+  .dl-error{font-size:12px; color:var(--danger); min-height:18px; margin-bottom:16px; text-align:center;}
   .dl-btn{
     width:100%; background:var(--accent); color:#08211A; border:none;
-    padding:13px 22px; border-radius:var(--radius-md); font-size:14px; font-weight:700;
-    font-family:inherit; cursor:pointer; transition: background 0.15s;
+    padding:13px 22px; border-radius:var(--radius-md); font-size:14px; font-weight:700; transition:background 0.15s;
   }
   .dl-btn:hover{background:var(--accent-dim);}
   .dl-btn:active{transform:scale(0.98);}
-  .dl-cancel{display:block; margin:14px auto 0; background:none; border:none; color:var(--text-low);
-    font-size:12.5px; cursor:pointer; font-family:inherit;}
+  .dl-cancel{display:block; margin:14px auto 0; background:none; border:none; color:var(--text-low); font-size:12.5px;}
   .dl-cancel:hover{color:var(--text-mid);}
 
-  @keyframes pulse {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.7); }
-    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(61, 220, 151, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(61, 220, 151, 0); }
+  /* LIGHTBOX */
+  .lightbox{display:none; position:fixed; inset:0; z-index:40; background:rgba(0,0,0,0.92); align-items:center; justify-content:center; padding:40px 70px;}
+  .lightbox.open{display:flex;}
+  .lightbox img{max-width:100%; max-height:100%; border-radius:10px; box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  .lb-btn{position:absolute; width:46px; height:46px; border-radius:50%; border:none; background:rgba(40,40,44,.85); color:#fff; display:flex; align-items:center; justify-content:center;}
+  .lb-btn:hover{background:rgba(70,70,76,.95);}
+  .lb-btn svg{width:22px; height:22px;}
+  .lb-prev{left:16px; top:50%; transform:translateY(-50%);}
+  .lb-next{right:16px; top:50%; transform:translateY(-50%);}
+  .lb-close{top:16px; right:16px;}
+  .lb-count{position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font-size:13px; color:var(--text-mid);}
+
+  /* TOASTS */
+  .toasts{position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:10px; align-items:center; pointer-events:none;}
+  .toast{
+    background:#26262A; border:1px solid var(--border); color:var(--text-hi); font-size:13.5px; padding:12px 18px; border-radius:12px;
+    box-shadow:var(--shadow); display:flex; align-items:center; gap:10px; animation:toastIn .2s ease-out; max-width:90vw; pointer-events:auto;
+  }
+  .toast .t-dot{width:8px; height:8px; border-radius:50%; background:var(--accent); flex-shrink:0;}
+  .toast.error .t-dot{background:var(--danger);}
+  .toast.hide{opacity:0; transform:translateY(8px); transition:all .25s;}
+  @keyframes toastIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+
+  /* APP TYPE PICKER (upload form) */
+  .seg{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .seg-opt{
+    display:flex; align-items:flex-start; gap:10px; text-align:left; padding:12px 14px; border-radius:var(--radius-sm);
+    border:1px solid var(--border); background:var(--bg); color:var(--text-mid); font-size:13px; line-height:1.4;
+  }
+  .seg-opt b{display:block; color:var(--text-hi); font-weight:500; font-size:13.5px; margin-bottom:2px;}
+  .seg-opt svg{width:20px; height:20px; flex-shrink:0; margin-top:1px;}
+  .seg-opt:hover{border-color:#45454a;}
+  .seg-opt.active{border-color:var(--accent); background:rgba(61,220,151,0.07); color:var(--text-mid);}
+  .seg-opt.active svg{color:var(--accent);}
+  .pick-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .pick-row .file-drop{flex:1; min-width:180px;}
+  .file-list{font-size:12px; color:var(--text-low); margin-top:8px; max-height:110px; overflow:auto; line-height:1.7;}
+  .file-list b{color:var(--accent); font-weight:500;}
+
+  /* ON/OFF SWITCH */
+  .switch-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg);}
+  .switch-row .sw-text{font-size:13.5px; color:var(--text-hi);}
+  .switch-row .sw-text small{display:block; font-size:12px; color:var(--text-low); margin-top:2px; line-height:1.4;}
+  .switch{position:relative; width:44px; height:24px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0; position:absolute;}
+  .switch .track{position:absolute; inset:0; border-radius:12px; background:#3a3a3f; transition:background .2s; cursor:pointer;}
+  .switch .track::after{content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .2s;}
+  .switch input:checked + .track{background:var(--accent);}
+  .switch input:checked + .track::after{transform:translateX(20px);}
+  .switch input:focus-visible + .track{outline:2px solid var(--accent); outline-offset:2px;}
+  .switch input:disabled + .track{opacity:.5; cursor:wait;}
+
+  /* BADGES + BUTTONS FOR HTML APPS */
+  .type-badge{display:inline-block; font-size:10px; font-weight:700; letter-spacing:.05em; color:var(--blue); background:rgba(91,158,245,0.13); padding:2px 7px; border-radius:8px; margin-left:6px; vertical-align:1px;}
+  .play-btn-sm{background:var(--blue); color:#0B1A33;}
+  .play-btn-sm:hover{background:#4A8BE0;}
+  .btn-outline-lg{
+    background:transparent; color:var(--text-hi); border:1px solid var(--border); padding:12px 22px; border-radius:24px;
+    font-size:14px; font-weight:500; display:flex; align-items:center; gap:8px;
+  }
+  .btn-outline-lg:hover{background:var(--bg-hover);}
+  .btn-outline-lg svg{width:18px; height:18px;}
+  .detail-actions{margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .detail-actions .install-btn-lg{margin-left:0;}
+  .play-btn-lg{background:var(--blue); color:#0B1A33;}
+  .play-btn-lg:hover{background:#4A8BE0;}
+  .dl-off-note{font-size:12.5px; color:var(--text-low); display:flex; align-items:center; gap:6px;}
+  .dl-off-note svg{width:15px; height:15px;}
+  .admin-panel{background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px 16px; margin-top:14px;}
+  .admin-panel h3{font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin:0 0 10px;}
+  .admin-panel .switch-row{padding:0; border:none; background:none;}
+
+  /* PLAYER (opens HTML apps inside the store) */
+  .player{display:none; position:fixed; inset:0; z-index:45; background:#000; flex-direction:column;}
+  .player.open{display:flex;}
+  .player-bar{display:flex; align-items:center; gap:10px; padding:8px 12px; background:var(--bg-raised); border-bottom:1px solid var(--border);}
+  .player-bar .app-icon{width:30px; height:30px; border-radius:8px; font-size:13px;}
+  .player-title{flex:1; min-width:0; font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .player-title small{color:var(--text-low); font-weight:400; margin-left:6px;}
+  .pbtn{width:36px; height:36px; border-radius:50%; border:none; background:transparent; color:var(--text-mid); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .pbtn:hover{background:var(--bg-hover); color:var(--text-hi);}
+  .pbtn svg{width:19px; height:19px;}
+  .player-frame-wrap{flex:1; position:relative; background:#fff;}
+  .player-frame-wrap iframe{position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff;}
+  .player-loading{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:var(--bg); color:var(--text-mid); font-size:13px; gap:10px; pointer-events:none; transition:opacity .25s;}
+  .player-loading.done{opacity:0;}
+  .player-loading .spinner{border-color:rgba(255,255,255,.15); border-top-color:var(--accent); width:20px; height:20px;}
+
+  /* FOOTER */
+  .footer{border-top:1px solid var(--border); padding:18px 28px; font-size:12px; color:var(--text-low); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+
+  @keyframes pulse{
+    0%{transform:scale(0.95); box-shadow:0 0 0 0 rgba(61,220,151,0.7);}
+    70%{transform:scale(1); box-shadow:0 0 0 6px rgba(61,220,151,0);}
+    100%{transform:scale(0.95); box-shadow:0 0 0 0 rgba(61,220,151,0);}
   }
 
+  /* Admin-only controls stay hidden on the public site */
+  .admin-only{display:none !important;}
+  body.can-edit .admin-only.inline-flex{display:inline-flex !important;}
+  body.can-edit .admin-only.flex{display:flex !important;}
+  body.can-edit .admin-only.block{display:block !important;}
+
+  @media(max-width:900px){
+    .detail-cols{grid-template-columns:1fr;}
+    .brand{display:none;}
+  }
   @media(max-width:640px){
-    .rail{width:0; display:none;}
-    .topbar{padding:12px 16px;}
-    .content{padding:18px 16px 40px;}
-    .hero-banner{height:220px;}
-    .hero-app-name{font-size:24px;}
+    .rail{display:none;}
+    .brand-mobile{display:flex;}
+    .topbar{padding:12px 14px; gap:10px;}
+    .kbd, .admin-badge .lbl-text{display:none;}
+    .admin-badge{padding:8px;}
+    .upload-btn .lbl-text{display:none;}
+    .upload-btn{padding:9px 11px;}
+    body.can-control .icon-btn{display:flex;}
+    .content{padding:18px 14px 30px;}
+    .featured{grid-auto-columns:86%;}
+    .toolbar{flex-direction:column; align-items:stretch; gap:10px;}
+    .chip-row{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none;}
+    .chip-row::-webkit-scrollbar{display:none;}
+    .chip{flex-shrink:0;}
+    .sort-select{align-self:flex-end;}
+    .feat-card{height:190px;}
+    .hero-banner{height:240px;}
+    .hero-text{left:18px; right:18px; bottom:18px; gap:12px;}
+    .hero-text .app-icon{width:60px; height:60px; font-size:22px; border-radius:16px;}
+    .hero-app-name{font-size:22px;}
     .form-grid{grid-template-columns:1fr;}
-    .install-btn-lg{margin-left:0; width:100%;}
-    .detail-stats-row{gap:18px;}
+    .install-btn-lg{margin-left:0; width:100%; justify-content:center;}
+    .detail-actions{margin-left:0; width:100%;}
+    .detail-actions > *{flex:1; justify-content:center;}
+    .seg{grid-template-columns:1fr;}
+    .stat-block{padding:0 14px;}
+    .screens-row img{height:220px;}
+    .lightbox{padding:60px 10px;}
+    .lb-prev, .lb-next{top:auto; bottom:14px; transform:none;}
+    .modal{padding:24px 20px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important; scroll-behavior:auto !important;}
   }
 </style>
 </head>
 <body>
 
 <div class="shell">
-  <div class="rail">
-    <div class="rail-logo">A</div>
-    <button class="rail-btn active" title="Home" onclick="showHome()">
+  <nav class="rail" aria-label="Main">
+    <button class="rail-logo" title="App Store home" onclick="showHome()">A</button>
+    <button class="rail-btn active" id="rail-home" title="Home" onclick="showHome()">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>
     </button>
-    <button class="rail-btn" title="Search" onclick="focusSearch()">
+    <button class="rail-btn" title="Search ( / )" onclick="focusSearch()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     </button>
-    <button class="rail-btn" title="Add an app" onclick="openModal()">
+    <button class="rail-btn admin-only flex" title="Add an app" onclick="openModal()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
-    <button class="rail-btn" id="rail-control-btn" style="display:none;" title="App Management" onclick="openControlModal()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-      </svg>
+    <button class="rail-btn" id="rail-control-btn" style="display:none;" title="App remote control" onclick="openControlModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
-  </div>
+  </nav>
 
   <div class="main">
-    <div class="topbar">
-      <div class="search-wrap">
+    <header class="topbar">
+      <div class="brand"><span class="rail-logo" aria-hidden="true">A</span>App Store</div>
+      <button class="rail-logo brand-mobile" title="Home" onclick="showHome()" style="margin:0; width:34px; height:34px; font-size:14px; border-radius:10px;">A</button>
+      <div class="search-wrap" id="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="search-input" placeholder="Search apps">
+        <label for="search-input" class="sr-only">Search apps</label>
+        <input type="text" id="search-input" placeholder="Search apps, categories, developers" dir="auto" autocomplete="off">
+        <span class="kbd" aria-hidden="true">/</span>
+        <button class="search-clear" type="button" title="Clear search" onclick="clearSearch()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      
-      <div id="admin-badge" style="display:none; align-items:center; gap:6px; font-size:12px; background:rgba(61,220,151,0.15); color:var(--accent); border:1px solid rgba(61,220,151,0.3); padding:6px 12px; border-radius:12px; font-weight:500;">
-        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); animation: pulse 2s infinite;"></span>
-        Local Admin Active
+
+      <div class="topbar-actions">
+        <div id="admin-badge" class="admin-badge" title="You're running the local admin helper">
+          <span class="dot"></span><span class="lbl-text">Local Admin Active</span>
+        </div>
+        <button class="icon-btn" title="App remote control" onclick="openControlModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>
+        </button>
+        <button class="upload-btn admin-only flex" onclick="openModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M4 17v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+          <span class="lbl-text">Upload app</span>
+        </button>
       </div>
+    </header>
 
-      <button class="upload-btn" onclick="openModal()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M4 17v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
-        Upload app
-      </button>
-    </div>
-
-    <div class="content">
-
+    <main class="content">
       <div class="home-view" id="home-view">
-        <div class="chip-row" id="filter-chips"></div>
-        <h2 class="section-title" id="grid-title">All apps</h2>
-        <div class="grid" id="app-grid"></div>
+        <div class="featured" id="featured" aria-label="Featured apps"></div>
+        <div class="toolbar">
+          <div class="chip-row" id="filter-chips" role="tablist" aria-label="Categories"></div>
+          <label for="sort-select" class="sr-only">Sort apps</label>
+          <select id="sort-select" class="sort-select">
+            <option value="default">Sort: Latest</option>
+            <option value="name">Sort: Name A–Z</option>
+            <option value="rating">Sort: Top rated</option>
+            <option value="updated">Sort: Recently updated</option>
+          </select>
+        </div>
+        <div class="section-head">
+          <h2 class="section-title" id="grid-title">All apps</h2>
+          <span class="section-count" id="grid-count"></span>
+        </div>
+        <div class="grid" id="app-grid">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
       </div>
 
       <div class="detail" id="detail-view"></div>
+    </main>
 
-    </div>
+    <footer class="footer">
+      <span id="footer-count">App Store</span>
+      <span>Press <span class="kbd">/</span> to search · <span class="kbd">Esc</span> to go back</span>
+    </footer>
   </div>
 </div>
 
 <!-- DOWNLOAD PASSWORD GATE -->
-<div class="dl-modal-backdrop" id="dl-modal-backdrop">
+<div class="dl-modal-backdrop" id="dl-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dl-title">
   <div class="dl-modal">
     <div class="dl-lock-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-      </svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
-    <p class="dl-modal-title">Password Required</p>
-    <p class="dl-modal-sub">Enter the download password to access this file.</p>
-    <div class="dl-input-wrap">
+    <p class="dl-modal-title" id="dl-title">Password required</p>
+    <p class="dl-modal-sub" id="dl-sub">Enter the download password to access this file.</p>
+    <div class="dl-input-wrap" id="dl-input-wrap">
       <input type="password" id="dl-password-input" placeholder="Enter password" autocomplete="off"
              onkeydown="if(event.key==='Enter') submitDownloadPassword()">
       <button class="dl-toggle-vis" onclick="toggleDlPasswordVis()" title="Show/hide password" type="button">
-        <svg id="dl-eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
     <p class="dl-error" id="dl-error"></p>
-    <button class="dl-btn" onclick="submitDownloadPassword()">Unlock & Download</button>
+    <button class="dl-btn" onclick="submitDownloadPassword()">Unlock &amp; download</button>
     <button class="dl-cancel" onclick="closeDlModal()">Cancel</button>
   </div>
 </div>
 
 <!-- APP REMOTE CONTROL MODAL -->
-<div class="modal-backdrop" id="control-modal-backdrop">
+<div class="modal-backdrop" id="control-modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal">
-    <p class="modal-title">App Remote Control Panel</p>
-    <p class="modal-sub">Configure the live state of the Android app. Changes will be saved to control.json and pushed to GitHub Pages.</p>
-    
+    <button class="modal-close" title="Close" onclick="closeControlModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <p class="modal-title">App remote control</p>
+    <p class="modal-sub">Configure the live state of the Android app. Changes are saved to control.json and pushed to GitHub Pages.</p>
+
     <div class="form-grid">
-      <!-- Version / Update Section -->
-      <div class="full" style="border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:8px; font-weight:700; color:var(--accent);">
-        1. Remote Update Detection
+      <div class="form-section">1. Remote update detection</div>
+      <div>
+        <label for="ctrl-version">Latest version code (e.g. 23)</label>
+        <input type="text" id="ctrl-version" placeholder="22" inputmode="numeric">
       </div>
       <div>
-        <label>Latest Version Code (e.g. 23)</label>
-        <input type="text" id="ctrl-version" placeholder="22">
-      </div>
-      <div>
-        <label>Latest Version Name (e.g. 1.0.1)</label>
+        <label for="ctrl-version-name">Latest version name (e.g. 1.0.1)</label>
         <input type="text" id="ctrl-version-name" placeholder="1.0.0">
       </div>
       <div class="full">
-        <label>Update Dialog Message (Arabic)</label>
-        <input type="text" id="ctrl-update-msg" placeholder="يوجد تحديث جديد للتطبيق! الرجاء تحديث التطبيق للاستمتاع بالميزات الجديدة.">
+        <label for="ctrl-update-msg">Update dialog message (Arabic)</label>
+        <input type="text" id="ctrl-update-msg" dir="rtl" placeholder="يوجد تحديث جديد للتطبيق! الرجاء تحديث التطبيق للاستمتاع بالميزات الجديدة.">
       </div>
       <div class="full">
-        <label>Update URL</label>
+        <label for="ctrl-update-url">Update URL</label>
         <input type="url" id="ctrl-update-url" placeholder="https://acckk019-ship-it.github.io/app-store-web/">
       </div>
-      
-      <!-- Force Close Section -->
-      <div class="full" style="border-bottom:1px solid var(--border); padding-bottom:8px; margin-top:14px; margin-bottom:8px; font-weight:700; color:var(--accent);">
-        2. Remote Close App (Disable)
-      </div>
-      <div class="full" style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-        <input type="checkbox" id="ctrl-force-close" style="width:18px; height:18px; accent-color:var(--accent); cursor:pointer;">
-        <label for="ctrl-force-close" style="margin:0; cursor:pointer; font-size:13.5px; color:var(--text-hi);">Enable Force-Close (Blocks App UI)</label>
+
+      <div class="form-section">2. Remote close app (disable)</div>
+      <div class="check-row">
+        <input type="checkbox" id="ctrl-force-close">
+        <label for="ctrl-force-close">Enable force-close (blocks the app UI)</label>
       </div>
       <div class="full">
-        <label>Force-Close Message (Arabic)</label>
-        <input type="text" id="ctrl-force-close-msg" placeholder="تم إيقاف التطبيق مؤقتاً. الرجاء المحاولة لاحقاً.">
+        <label for="ctrl-force-close-msg">Force-close message (Arabic)</label>
+        <input type="text" id="ctrl-force-close-msg" dir="rtl" placeholder="تم إيقاف التطبيق مؤقتاً. الرجاء المحاولة لاحقاً.">
       </div>
 
-      <!-- Under Development Section -->
-      <div class="full" style="border-bottom:1px solid var(--border); padding-bottom:8px; margin-top:14px; margin-bottom:8px; font-weight:700; color:var(--accent);">
-        3. App Under Development Banner
-      </div>
-      <div class="full" style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-        <input type="checkbox" id="ctrl-under-dev" style="width:18px; height:18px; accent-color:var(--accent); cursor:pointer;">
-        <label for="ctrl-under-dev" style="margin:0; cursor:pointer; font-size:13.5px; color:var(--text-hi);">Show "Under Development" warning banner</label>
+      <div class="form-section">3. App under development banner</div>
+      <div class="check-row">
+        <input type="checkbox" id="ctrl-under-dev">
+        <label for="ctrl-under-dev">Show "Under development" warning banner</label>
       </div>
       <div class="full">
-        <label>Development Message (Arabic)</label>
-        <input type="text" id="ctrl-under-dev-msg" placeholder="التطبيق قيد التطوير. قد تواجه بعض المشكلات.">
+        <label for="ctrl-under-dev-msg">Development message (Arabic)</label>
+        <input type="text" id="ctrl-under-dev-msg" dir="rtl" placeholder="التطبيق قيد التطوير. قد تواجه بعض المشكلات.">
       </div>
 
-      <!-- Passcode -->
-      <div class="full" style="margin-top:14px;">
-        <label style="color:var(--accent);">Admin Passcode (required)</label>
+      <div class="full" style="margin-top:8px;">
+        <label for="ctrl-passcode" style="color:var(--accent);">Admin passcode (required)</label>
         <input type="password" id="ctrl-passcode" placeholder="Enter passcode to publish">
       </div>
     </div>
@@ -433,105 +652,219 @@
     <p class="form-error" id="ctrl-error"></p>
     <div class="modal-actions">
       <button class="btn-secondary" onclick="closeControlModal()">Cancel</button>
-      <button class="btn-primary" onclick="submitControlSettings()">Publish Settings</button>
+      <button class="btn-primary" id="ctrl-submit" onclick="submitControlSettings()">Publish settings</button>
     </div>
   </div>
 </div>
 
-<div class="modal-backdrop" id="modal-backdrop">
+<!-- UPLOAD APP MODAL -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal">
+    <button class="modal-close" title="Close" onclick="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <p class="modal-title">Upload an app</p>
-    <p class="modal-sub">Add the app's details, an icon, screenshots, and the file people will download. If in Admin Mode, uploads will save locally and push to GitHub.</p>
+    <p class="modal-sub">Add the app's details, an icon, screenshots, and the file people will download. In admin mode, uploads save locally and push to GitHub.</p>
     <div class="form-grid">
-      <div>
-        <label>App name</label>
-        <input type="text" id="f-name" placeholder="Night Owl Timer">
+      <div class="full">
+        <label>What are you uploading?</label>
+        <div class="seg" role="radiogroup">
+          <button type="button" class="seg-opt active" data-type="file" role="radio" aria-checked="true" onclick="setUploadType('file')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+            <span><b>App file</b>APK, EXE, ZIP… people download and install it</span>
+          </button>
+          <button type="button" class="seg-opt" data-type="web" role="radio" aria-checked="false" onclick="setUploadType('web')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M10 14l-2 2 2 2M14 14l2 2-2 2"/></svg>
+            <span><b>HTML web app</b>Anyone can open and play it right in the store</span>
+          </button>
+        </div>
       </div>
       <div>
-        <label>Developer</label>
-        <input type="text" id="f-dev" placeholder="Your name or studio">
+        <label for="f-name">App name <span class="req">*</span></label>
+        <input type="text" id="f-name" placeholder="Night Owl Timer" dir="auto">
       </div>
       <div>
-        <label>Category</label>
-        <input type="text" id="f-category" placeholder="Productivity">
+        <label for="f-dev">Developer</label>
+        <input type="text" id="f-dev" placeholder="Your name or studio" dir="auto">
       </div>
       <div>
-        <label>Platform</label>
-        <input type="text" id="f-platform" placeholder="Windows, macOS, iOS...">
+        <label for="f-category">Category</label>
+        <input type="text" id="f-category" placeholder="Productivity" list="category-list" dir="auto">
+        <datalist id="category-list"></datalist>
+      </div>
+      <div>
+        <label for="f-platform">Platform</label>
+        <input type="text" id="f-platform" placeholder="Android, Windows, iOS..." list="platform-list">
+        <datalist id="platform-list"><option value="Android"><option value="Windows"><option value="macOS"><option value="iOS"><option value="Web"></datalist>
       </div>
       <div class="full">
-        <label>Description</label>
-        <textarea id="f-desc" placeholder="What the app does."></textarea>
+        <label for="f-desc">Description</label>
+        <textarea id="f-desc" placeholder="What the app does." dir="auto"></textarea>
       </div>
 
       <div>
         <label>App icon</label>
-        <label class="file-drop" id="icon-drop">
-          Click to choose an image
-          <input type="file" accept="image/*" id="f-icon-file">
-        </label>
+        <label class="file-drop" id="icon-drop">Click or drop an image<input type="file" accept="image/*" id="f-icon-file"></label>
         <div id="icon-preview"></div>
       </div>
       <div>
         <label>Banner image</label>
-        <label class="file-drop" id="banner-drop">
-          Click to choose an image
-          <input type="file" accept="image/*" id="f-banner-file">
-        </label>
+        <label class="file-drop" id="banner-drop">Click or drop an image<input type="file" accept="image/*" id="f-banner-file"></label>
         <div id="banner-preview"></div>
       </div>
       <div class="full">
-        <label>Screenshots (optional, choose multiple)</label>
-        <label class="file-drop" id="screens-drop">
-          Click to choose images
-          <input type="file" accept="image/*" id="f-screens-file" multiple>
-        </label>
+        <label>Screenshots (optional, choose several)</label>
+        <label class="file-drop" id="screens-drop">Click or drop images<input type="file" accept="image/*" id="f-screens-file" multiple></label>
         <div class="preview-row" id="screens-preview"></div>
       </div>
 
       <div>
-        <label>Version</label>
+        <label for="f-version">Version <span class="req">*</span></label>
         <input type="text" id="f-version" placeholder="1.0.0">
       </div>
       <div>
-        <label>File size (optional)</label>
+        <label for="f-size">File size (filled in automatically)</label>
         <input type="text" id="f-size" placeholder="14 MB">
       </div>
 
-      <div class="full">
-        <label>App file to download, or a link to it</label>
-        <label class="file-drop" id="file-drop">
-          Click to choose the app file (used if no link is given below)
-          <input type="file" id="f-app-file">
-        </label>
-        <div id="file-preview" style="font-size:12.5px; color:var(--text-mid); margin-top:6px;"></div>
-        <input type="url" id="f-url" placeholder="https://example.com/downloads/app.zip" style="margin-top:8px;">
+      <div class="full" id="f-file-section">
+        <label>App file to download, or a link to it <span class="req">*</span></label>
+        <label class="file-drop" id="file-drop">Click or drop the app file (.apk, .zip, .exe…)<input type="file" id="f-app-file"></label>
+        <div id="file-preview" class="file-note"></div>
+        <div class="or-sep">or</div>
+        <input type="url" id="f-url" placeholder="https://example.com/downloads/app.zip">
+      </div>
+
+      <div class="full" id="f-web-section" style="display:none;">
+        <label>HTML page <span class="req">*</span></label>
+        <div class="pick-row">
+          <label class="file-drop">Choose or drop an .html file<br><small>(add its images/scripts too, if it has any)</small><input type="file" id="f-web-files" multiple accept=".html,.htm,text/html,image/*,audio/*,video/*,.js,.css,.json,.mjs,.wasm,.woff,.woff2,.ttf,.otf,.glb,.gltf,.txt,.csv,.xml,.svg"></label>
+          <label class="file-drop">Or choose a whole folder<br><small>(for apps made of many files)</small><input type="file" id="f-web-folder" webkitdirectory multiple></label>
+        </div>
+        <div id="f-web-list" class="file-list"></div>
       </div>
 
       <div class="full">
-        <label>Release notes for this version</label>
-        <textarea id="f-notes" placeholder="What's in this release."></textarea>
+        <div class="switch-row">
+          <div class="sw-text">Allow downloads
+            <small id="f-allow-hint">People can download this app's file.</small>
+          </div>
+          <label class="switch" title="Allow downloads"><input type="checkbox" id="f-allow-download" checked><span class="track"></span></label>
+        </div>
+      </div>
+
+      <div class="full">
+        <label for="f-notes">Release notes for this version</label>
+        <textarea id="f-notes" placeholder="What's in this release." dir="auto"></textarea>
       </div>
 
       <div class="full" id="passcode-container" style="display:none;">
-        <label style="color:var(--accent);">Admin Passcode (required for upload)</label>
+        <label for="f-passcode" style="color:var(--accent);">Admin passcode (required for upload)</label>
         <input type="password" id="f-passcode" placeholder="Enter passcode to publish">
       </div>
     </div>
     <p class="form-error" id="modal-error"></p>
     <div class="modal-actions">
       <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" onclick="submitNewApp()">Publish app</button>
+      <button class="btn-primary" id="upload-submit" onclick="submitNewApp()">Publish app</button>
     </div>
   </div>
 </div>
+
+<!-- ADD VERSION MODAL -->
+<div class="modal-backdrop" id="version-modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:520px;">
+    <button class="modal-close" title="Close" onclick="closeVersionModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <p class="modal-title">Add a new version</p>
+    <p class="modal-sub" id="v-sub">Publish an update for this app.</p>
+    <div class="form-grid">
+      <div>
+        <label for="v-version">Version <span class="req">*</span></label>
+        <input type="text" id="v-version" placeholder="1.5.0">
+      </div>
+      <div>
+        <label for="v-size">File size</label>
+        <input type="text" id="v-size" placeholder="Filled in automatically">
+      </div>
+      <div class="full">
+        <label for="v-notes">What changed?</label>
+        <textarea id="v-notes" placeholder="Bug fixes and improvements." dir="auto"></textarea>
+      </div>
+      <div class="full" id="v-file-section">
+        <label>Update file, or a link to it</label>
+        <label class="file-drop" id="v-file-drop">Click or drop the app file<input type="file" id="v-file"></label>
+        <div id="v-file-preview" class="file-note"></div>
+        <div class="or-sep">or</div>
+        <input type="url" id="v-url" placeholder="https://example.com/downloads/app-1.5.0.apk">
+      </div>
+      <div class="full" id="v-web-section" style="display:none;">
+        <label>New HTML page <span class="req">*</span></label>
+        <div class="pick-row">
+          <label class="file-drop">Choose or drop the .html file (and its files)<input type="file" id="v-web-files" multiple accept=".html,.htm,text/html,image/*,audio/*,video/*,.js,.css,.json,.mjs,.wasm,.woff,.woff2,.ttf,.otf,.glb,.gltf,.txt,.csv,.xml,.svg"></label>
+          <label class="file-drop">Or choose a whole folder<input type="file" id="v-web-folder" webkitdirectory multiple></label>
+        </div>
+        <div id="v-web-list" class="file-list"></div>
+      </div>
+      <div class="full" id="v-passcode-container" style="display:none;">
+        <label for="v-passcode" style="color:var(--accent);">Admin passcode (required)</label>
+        <input type="password" id="v-passcode" placeholder="Enter passcode to publish">
+      </div>
+    </div>
+    <p class="form-error" id="v-error"></p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeVersionModal()">Cancel</button>
+      <button class="btn-primary" id="v-submit" onclick="submitNewVersion()">Publish version</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREENSHOT LIGHTBOX -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+  <img id="lb-img" alt="">
+  <button class="lb-btn lb-close" title="Close (Esc)" onclick="closeLightbox()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  <button class="lb-btn lb-prev" title="Previous" onclick="stepLightbox(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+  <button class="lb-btn lb-next" title="Next" onclick="stepLightbox(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+  <div class="lb-count" id="lb-count"></div>
+</div>
+
+<!-- HTML APP PLAYER -->
+<div class="player" id="player" role="dialog" aria-modal="true" aria-label="App player">
+  <div class="player-bar">
+    <button class="pbtn" title="Close (Esc)" onclick="closePlayer()" aria-label="Close player">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    </button>
+    <span id="player-icon"></span>
+    <div class="player-title" id="player-title"></div>
+    <button class="pbtn" title="Reload" onclick="reloadPlayer()" aria-label="Reload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+    <button class="pbtn" id="player-newtab" title="Open in a new tab" onclick="openPlayerInNewTab()" aria-label="Open in new tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </button>
+    <button class="pbtn" title="Full screen" onclick="playerFullscreen()" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </div>
+  <div class="player-frame-wrap" id="player-frame-wrap">
+    <div class="player-loading" id="player-loading"><span class="spinner"></span>Loading app…</div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
 let apps = [];
 let activeFilter = 'all';
 let searchTerm = '';
+let sortMode = 'default';
 let currentDetailId = null;
-let pendingIcon = null, pendingBanner = null, pendingScreens = [], pendingFile = null;
+let pendingIcon = null, pendingBanner = null, pendingScreens = [], pendingFile = null, pendingFileName = '';
+let pendingVerFile = null, pendingVerFileName = '', versionAppId = null;
+let lightboxList = [], lightboxIndex = 0;
+let openedDetailFromHome = false;
+let uploadType = 'file';               // 'file' or 'web' in the upload form
+let pendingWebFiles = [];              // [{file, path}] for an HTML app upload
+let verWebFiles = [];                  // same, for a new version of an HTML app
+let openedPlayerFromApp = false;
+let playerState = null;                // {appId, index, url, html}
 
 const seedApps = [
   {
@@ -566,30 +899,145 @@ const seedApps = [
   }
 ];
 
-// Helper to determine if we are running in local admin mode
+/* ---------- Environment ---------- */
+
+// Running through the local PowerShell helper (localhost) = admin mode
 function isAdminMode() {
   return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 }
+// window.storage container API (used when previewed as a standalone page)
+const hasNativeStorage = !!(window.storage && typeof window.storage.get === 'function' && typeof window.storage.set === 'function');
+// Editing tools appear only where they actually work: the local helper, or the storage container.
+// On the public GitHub Pages site they are hidden, because uploads there would only save in the visitor's browser.
+const canEdit = isAdminMode() || hasNativeStorage;
 
-// Check if window.storage container API is available
-const hasNativeStorage = window.storage && typeof window.storage.get === 'function' && typeof window.storage.set === 'function';
+/* ---------- Helpers ---------- */
+
+function escapeHtml(str){
+  return String(str == null ? '' : str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+const escapeAttr = escapeHtml;
+
+// Only allow safe URLs in src/href (relative paths, http(s), data: images)
+function safeUrl(u){
+  if(!u) return '';
+  const s = String(u).trim();
+  if(/^(javascript|vbscript):/i.test(s)) return '';
+  if(/^data:/i.test(s) && !/^data:(image|application)\//i.test(s)) return '';
+  return s;
+}
+
+// Detect Arabic/Hebrew/Persian so the text gets right-to-left direction and an Arabic font
+const RTL_RE = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
+function dirAttr(text){ return RTL_RE.test(text || '') ? ' dir="rtl"' : ' dir="auto"'; }
+
+function starsSvg(){
+  return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.7 7-6.3-3.8L6 21l1.7-7L2.3 9.3l7.1-.7z"/></svg>';
+}
+function downloadSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
+}
+
+function hasUrl(v){ return !!(v && v.url && v.url !== '#'); }
+// A version has something to open/download: a link, or (browser-only mode) stored HTML
+function hasFile(v){ return hasUrl(v) || !!(v && v.html); }
+
+// HTML web app (opens in the player) vs. a normal downloadable app file
+function isWeb(app){ return app && app.type === 'web'; }
+// The owner can switch downloads off per app (missing = on, for older apps)
+function canDownload(app){ return app && app.allowDownload !== false; }
+
+// Install/Play uses the newest version that actually has a file
+function latestDownloadableIndex(app){
+  const vs = app.versions || [];
+  return vs.findIndex(hasFile);
+}
+
+const ICONS = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+};
+
+function ratingMarkup(app){
+  const r = Number(app.rating);
+  if(!app.rating || isNaN(r)) return '<span class="new-badge">NEW</span>';
+  return `${starsSvg()} ${r.toFixed(1)}`;
+}
+function showDownloads(app){
+  return app.downloads && app.downloads !== '0' ? app.downloads : '';
+}
+
+function formatSize(bytes){
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+function formatDate(d){
+  if(!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  if(isNaN(dt)) return d;
+  return dt.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+}
+function latestDate(app){
+  return (app.versions || []).map(v => v.date || '').sort().pop() || '';
+}
+
+function toast(msg, type){
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : '');
+  el.innerHTML = `<span class="t-dot"></span><span${dirAttr(msg)}>${escapeHtml(msg)}</span>`;
+  box.appendChild(el);
+  setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 300); }, type === 'error' ? 5000 : 3200);
+}
+
+function setStatus(id, msg, kind){
+  const el = document.getElementById(id);
+  el.textContent = msg || '';
+  el.className = 'form-error' + (kind === 'info' ? ' info' : '');
+}
+function setBusy(btnId, busy, label){
+  const b = document.getElementById(btnId);
+  if(!b.dataset.label) b.dataset.label = b.textContent;
+  b.disabled = !!busy;
+  b.innerHTML = busy ? `<span class="spinner"></span>${escapeHtml(label || 'Working…')}` : escapeHtml(b.dataset.label);
+}
+
+/* ---------- Data ---------- */
 
 async function loadApps(){
   try{
     // Always fetch fresh — bypass browser & CDN cache
     const response = await fetch('apps.json?v=' + Date.now(), { cache: 'no-store' });
     if (response.ok) {
-      apps = await response.json();
-      // Clear any stale local storage so it doesn't override the fresh data
+      const data = await response.json();
+      apps = normalizeApps(Array.isArray(data) ? data : [data]);
       try { localStorage.removeItem('playstore-apps'); } catch(e){}
     } else {
-      apps = await loadBackupApps();
+      apps = normalizeApps(await loadBackupApps());
     }
   }catch(e){
     console.warn('Could not fetch apps.json, falling back to storage:', e);
-    apps = await loadBackupApps();
+    apps = normalizeApps(await loadBackupApps());
   }
-  renderHome();
+  route();
+}
+
+// Make every app safe to render even if fields are missing
+function normalizeApps(list){
+  return (list || []).filter(Boolean).map((a, i) => ({
+    ...a,
+    id: a.id || ('app-' + i),
+    type: a.type === 'web' ? 'web' : 'file',
+    allowDownload: !(a.allowDownload === false || a.allowDownload === 'false'),
+    name: a.name || 'Untitled app',
+    category: a.category || 'General',
+    description: a.description || '',
+    screenshots: Array.isArray(a.screenshots) ? a.screenshots.filter(Boolean) : (a.screenshots ? [a.screenshots] : []),
+    versions: (Array.isArray(a.versions) ? a.versions : (a.versions ? [a.versions] : [])).filter(Boolean),
+    _order: i
+  }));
 }
 
 async function loadBackupApps() {
@@ -608,145 +1056,463 @@ async function loadBackupApps() {
 
 async function saveApps(){
   try{
-    if (hasNativeStorage) {
-      await window.storage.set('playstore-apps', JSON.stringify(apps), true);
-    } else {
-      localStorage.setItem('playstore-apps', JSON.stringify(apps));
-    }
+    const clean = apps.map(({_order, ...rest}) => rest);
+    if (hasNativeStorage) await window.storage.set('playstore-apps', JSON.stringify(clean), true);
+    else localStorage.setItem('playstore-apps', JSON.stringify(clean));
   }catch(e){
     console.error('Could not save catalog', e);
+    toast('Could not save the catalog in this browser.', 'error');
   }
 }
 
-function escapeHtml(str){
-  const d = document.createElement('div');
-  d.textContent = str == null ? '' : String(str);
-  return d.innerHTML;
-}
-
-function starsSvg(){
-  return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.7 7-6.3-3.8L6 21l1.7-7L2.3 9.3l7.1-.7z"/></svg>';
-}
+/* ---------- Home ---------- */
 
 function renderChips(){
-  const cats = ['all', ...new Set(apps.map(a => a.category))];
-  document.getElementById('filter-chips').innerHTML = cats.map(c =>
-    `<button class="chip ${c===activeFilter?'active':''}" onclick="setFilter('${c.replace(/'/g,"\\'")}')">${escapeHtml(c==='all'?'All':c)}</button>`
-  ).join('');
+  const counts = {};
+  apps.forEach(a => { counts[a.category] = (counts[a.category] || 0) + 1; });
+  const cats = ['all', ...Object.keys(counts)];
+  document.getElementById('filter-chips').innerHTML = cats.map(c => {
+    const label = c === 'all' ? 'All' : c;
+    const n = c === 'all' ? apps.length : counts[c];
+    return `<button class="chip ${c===activeFilter?'active':''}" role="tab" aria-selected="${c===activeFilter}" data-cat="${escapeAttr(c)}"${dirAttr(label)}>${escapeHtml(label)} <span class="count">${n}</span></button>`;
+  }).join('');
+  document.getElementById('category-list').innerHTML = Object.keys(counts).map(c => `<option value="${escapeAttr(c)}">`).join('');
 }
 
 function setFilter(c){ activeFilter = c; renderHome(); }
 
 function matchesSearch(app){
   if(!searchTerm) return true;
-  const t = searchTerm.toLowerCase();
-  return app.name.toLowerCase().includes(t) || app.description.toLowerCase().includes(t) || app.category.toLowerCase().includes(t);
+  const t = searchTerm.toLowerCase().trim();
+  return [app.name, app.description, app.category, app.developer, app.platform, isWeb(app) ? 'html web app play' : '']
+    .some(f => (f || '').toString().toLowerCase().includes(t));
 }
 
 function iconMarkup(app, size){
-  if(app.icon) return `<img class="app-icon" style="width:${size}px;height:${size}px" src="${app.icon}" alt="">`;
-  return `<div class="app-icon" style="width:${size}px;height:${size}px">${escapeHtml((app.name||'?')[0].toUpperCase())}</div>`;
+  const src = safeUrl(app.icon);
+  const st = size ? `style="width:${size}px;height:${size}px"` : '';
+  if(src) return `<img class="app-icon" ${st} src="${escapeAttr(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.style.opacity=0.25">`;
+  return `<div class="app-icon" ${st}>${escapeHtml(((app.name||'?').trim()[0] || '?').toUpperCase())}</div>`;
+}
+
+function sortedList(list){
+  const l = list.slice();
+  if(sortMode === 'name') l.sort((a,b) => a.name.localeCompare(b.name));
+  else if(sortMode === 'rating') l.sort((a,b) => (Number(b.rating)||0) - (Number(a.rating)||0));
+  else if(sortMode === 'updated') l.sort((a,b) => latestDate(b).localeCompare(latestDate(a)));
+  else l.sort((a,b) => a._order - b._order);
+  return l;
+}
+
+function renderFeatured(){
+  const box = document.getElementById('featured');
+  const feats = apps.filter(a => safeUrl(a.banner)).slice(0, 4);
+  if(searchTerm || activeFilter !== 'all' || !feats.length){ box.style.display = 'none'; return; }
+  box.style.display = '';
+  box.innerHTML = feats.map(app => `
+    <button class="feat-card" data-open="${escapeAttr(app.id)}" aria-label="Open ${escapeAttr(app.name)}">
+      <img src="${escapeAttr(safeUrl(app.banner))}" alt="" loading="lazy">
+      <span class="feat-label">Featured</span>
+      <div class="feat-info">
+        ${iconMarkup(app, 52)}
+        <div class="feat-text">
+          <p class="feat-name"${dirAttr(app.name)}>${escapeHtml(app.name)}</p>
+          <p class="feat-sub">${escapeHtml(app.category)}${app.platform ? ' · ' + escapeHtml(app.platform) : ''}</p>
+        </div>
+      </div>
+    </button>`).join('');
 }
 
 function renderHome(){
   renderChips();
-  const list = apps.filter(a => (activeFilter==='all' || a.category===activeFilter) && matchesSearch(a));
-  document.getElementById('grid-title').textContent = searchTerm ? `Results for "${searchTerm}"` : (activeFilter==='all' ? 'All apps' : activeFilter);
+  renderFeatured();
+  const list = sortedList(apps.filter(a => (activeFilter==='all' || a.category===activeFilter) && matchesSearch(a)));
+  const title = searchTerm ? `Results for "${searchTerm}"` : (activeFilter==='all' ? 'All apps' : activeFilter);
+  const titleEl = document.getElementById('grid-title');
+  titleEl.textContent = title;
+  titleEl.setAttribute('dir', RTL_RE.test(title) ? 'rtl' : 'auto');
+  document.getElementById('grid-count').textContent = `${list.length} ${list.length === 1 ? 'app' : 'apps'}`;
+  document.getElementById('footer-count').textContent = `App Store · ${apps.length} ${apps.length === 1 ? 'app' : 'apps'}`;
   const grid = document.getElementById('app-grid');
 
   if(list.length === 0){
-    grid.innerHTML = '<div class="empty-note" style="grid-column:1/-1">No apps match. Try another search or upload one.</div>';
+    grid.innerHTML = `<div class="empty-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      No apps match${searchTerm ? ` “${escapeHtml(searchTerm)}”` : ''}. Try another search or category.</div>`;
     return;
   }
 
   grid.innerHTML = list.map(app => {
-    const lv = app.versions[0];
+    const lv = app.versions[0] || {};
+    const dlIdx = latestDownloadableIndex(app);
+    const dls = showDownloads(app);
     return `
-    <div class="app-card" onclick="openDetail('${app.id}')">
+    <article class="app-card" data-open="${escapeAttr(app.id)}" tabindex="0" aria-label="${escapeAttr(app.name)}">
       <div class="app-card-top">
         ${iconMarkup(app, 56)}
         <div class="app-card-info">
-          <p class="app-card-name">${escapeHtml(app.name)}</p>
-          <p class="app-card-cat">${escapeHtml(app.category)}</p>
-          <div class="rating-row">${starsSvg()} ${app.rating || '—'} <span style="color:var(--text-low)">· ${escapeHtml(app.downloads||'')}</span></div>
+          <p class="app-card-name"${dirAttr(app.name)}>${escapeHtml(app.name)}</p>
+          <p class="app-card-cat">${escapeHtml(app.category)}${app.platform ? ' · ' + escapeHtml(app.platform) : ''}${isWeb(app) ? '<span class="type-badge">HTML</span>' : ''}</p>
+          <div class="rating-row">${ratingMarkup(app)}${dls ? ` <span style="color:var(--text-low)">· ${escapeHtml(dls)}</span>` : ''}</div>
         </div>
       </div>
-      <p class="app-card-desc">${escapeHtml(app.description)}</p>
+      <p class="app-card-desc"${dirAttr(app.description)}>${escapeHtml(app.description || 'No description yet.')}</p>
       <div class="card-install-row">
-        <span class="ver-chip">v${escapeHtml(lv.version)}</span>
-        <button class="install-btn-sm" onclick="event.stopPropagation(); downloadVersion('${app.id}', 0)">Install</button>
+        <span class="ver-chip">${lv.version ? 'v' + escapeHtml(lv.version) : ''}</span>
+        ${cardButton(app, dlIdx)}
       </div>
-    </div>`;
+    </article>`;
   }).join('');
 }
 
-function showHome(){
+// The main button on a card: Play for HTML apps, Install for files, View when downloads are off
+function cardButton(app, idx){
+  if(idx < 0) return `<button class="install-btn-sm" disabled title="Nothing to open yet">Soon</button>`;
+  if(isWeb(app)) return `<button class="install-btn-sm play-btn-sm" data-play="${escapeAttr(app.id)}" data-index="${idx}">▶ Play</button>`;
+  if(!canDownload(app)) return `<button class="install-btn-sm" data-open="${escapeAttr(app.id)}" style="background:var(--bg-hover);color:var(--text-hi)">View</button>`;
+  return `<button class="install-btn-sm" data-install="${escapeAttr(app.id)}" data-index="${idx}">Install</button>`;
+}
+
+function showHome(fromHistory){
   currentDetailId = null;
   document.getElementById('home-view').classList.remove('hidden');
   document.getElementById('detail-view').classList.remove('open');
+  document.getElementById('rail-home').classList.add('active');
+  document.title = 'App Store';
+  if(!fromHistory && location.hash){
+    history.pushState(null, '', location.pathname + location.search);
+  }
+  renderHome();
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
-function focusSearch(){ document.getElementById('search-input').focus(); }
+function goBack(){
+  if(openedDetailFromHome) history.back();
+  else showHome();
+}
+
+function focusSearch(){
+  if(currentDetailId) showHome();
+  const el = document.getElementById('search-input');
+  el.focus(); el.select();
+}
+function clearSearch(){
+  const el = document.getElementById('search-input');
+  el.value = ''; searchTerm = '';
+  document.getElementById('search-wrap').classList.remove('has-text');
+  renderHome(); el.focus();
+}
+
+/* ---------- Routing (#/app/<id> links can be shared, Back button works) ---------- */
 
 function openDetail(id){
-  currentDetailId = id;
-  document.getElementById('home-view').classList.add('hidden');
-  const view = document.getElementById('detail-view');
-  view.classList.add('open');
-  renderDetail();
-  window.scrollTo({top:0, behavior:'smooth'});
+  openedDetailFromHome = true;
+  location.hash = '#/app/' + encodeURIComponent(id);
 }
+
+function route(){
+  const play = location.hash.match(/^#\/play\/([^/]+)(?:\/(\d+))?$/);
+  const m = play || location.hash.match(/^#\/app\/(.+)$/);
+  if(m){
+    const id = decodeURIComponent(m[1]);
+    const app = apps.find(a => a.id === id);
+    if(app){
+      if(currentDetailId !== id || !document.getElementById('detail-view').classList.contains('open')){
+        currentDetailId = id;
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('detail-view').classList.add('open');
+        document.getElementById('rail-home').classList.remove('active');
+        renderDetail();
+        window.scrollTo({top:0});
+      }
+      if(play){
+        const idx = play[2] != null ? Number(play[2]) : latestDownloadableIndex(app);
+        showPlayer(app, idx);
+      } else {
+        hidePlayer();
+        renderDetail();
+      }
+      return;
+    }
+  }
+  hidePlayer();
+  showHome(true);
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('popstate', route);
+
+/* ---------- Detail ---------- */
 
 function renderDetail(){
   const app = apps.find(a => a.id === currentDetailId);
   if(!app) return showHome();
+  document.title = app.name + ' · App Store';
   const view = document.getElementById('detail-view');
-  const lv = app.versions[0];
+  const lv = app.versions[0] || {};
+  const dlIdx = latestDownloadableIndex(app);
+  const dlVer = dlIdx >= 0 ? app.versions[dlIdx] : null;
+  const banner = safeUrl(app.banner);
+  const dls = showDownloads(app);
 
   view.innerHTML = `
     <div class="hero-banner">
-      ${app.banner ? `<img src="${app.banner}" alt="">` : `<div class="hero-banner-fallback">${escapeHtml((app.name||'?')[0].toUpperCase())}</div>`}
+      ${banner ? `<img src="${escapeAttr(banner)}" alt="">` : `<div class="hero-banner-fallback">${escapeHtml(((app.name||'?').trim()[0]||'?').toUpperCase())}</div>`}
       <div class="hero-overlay"></div>
-      <button class="back-btn" onclick="showHome()">
+      <button class="back-btn" onclick="goBack()" title="Back (Esc)" aria-label="Back">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       </button>
+      <button class="back-btn share-btn" onclick="shareApp()" title="Copy link to this app" aria-label="Share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+      </button>
       <div class="hero-text">
-        <h1 class="hero-app-name">${escapeHtml(app.name)}</h1>
-        <p class="hero-dev">${escapeHtml(app.developer || 'Unknown developer')}</p>
+        ${iconMarkup(app, 0)}
+        <div class="hero-titles">
+          <h1 class="hero-app-name"${dirAttr(app.name)}>${escapeHtml(app.name)}</h1>
+          <p class="hero-dev"${dirAttr(app.developer)}>${escapeHtml(app.developer || 'Unknown developer')}</p>
+        </div>
       </div>
     </div>
 
     <div class="detail-stats-row">
-      <div class="stat-block"><span class="val">${app.rating || '—'} ${starsSvg()}</span><span class="lbl">${escapeHtml(app.ratingCount||'0')} reviews</span></div>
-      <div class="stat-block"><span class="val">${escapeHtml(app.downloads || '—')}</span><span class="lbl">Downloads</span></div>
-      <div class="stat-block"><span class="val">v${escapeHtml(lv.version)}</span><span class="lbl">Current version</span></div>
+      <div class="stat-block"><span class="val">${app.rating ? `${Number(app.rating).toFixed(1)} ${starsSvg()}` : '<span class="new-badge">NEW</span>'}</span><span class="lbl">${escapeHtml(app.ratingCount && app.ratingCount !== '0' ? app.ratingCount + ' reviews' : 'No reviews yet')}</span></div>
+      <div class="stat-block"><span class="val">${escapeHtml(dls || '—')}</span><span class="lbl">Downloads</span></div>
+      <div class="stat-block"><span class="val">${lv.version ? 'v' + escapeHtml(lv.version) : '—'}</span><span class="lbl">Current version</span></div>
       <div class="stat-block"><span class="val">${escapeHtml(app.platform||'—')}</span><span class="lbl">Platform</span></div>
-      <button class="install-btn-lg" onclick="downloadVersion('${app.id}', 0)">Install</button>
+      <div class="detail-actions">${detailActions(app, dlIdx, dlVer)}</div>
     </div>
 
-    ${app.screenshots && app.screenshots.length ? `<div class="screens-row">${app.screenshots.map(s => `<img src="${s}" alt="">`).join('')}</div>` : ''}
+    ${app.screenshots.length ? `
+      <h2 class="detail-section-title">Screenshots</h2>
+      <div class="screens-row">${app.screenshots.map((s, i) => `<button data-shot="${i}" aria-label="View screenshot ${i+1}"><img src="${escapeAttr(safeUrl(s))}" alt="Screenshot ${i+1}" loading="lazy"></button>`).join('')}</div>` : ''}
 
-    <p class="detail-desc">${escapeHtml(app.description)}</p>
+    <div class="detail-cols">
+      <div>
+        <h2 class="detail-section-title">About this app</h2>
+        <p class="detail-desc"${dirAttr(app.description)}>${escapeHtml(app.description || 'No description yet.')}</p>
 
-    <div class="manifest-block">
-      <h2 class="section-title">Version history</h2>
-      ${app.versions.map((v, i) => `
-        <div class="ver-row">
-          <span class="ver-tag">${escapeHtml(v.version)}</span>
-          <div class="ver-info">
-            <div class="ver-date">${escapeHtml(v.date)} ${v.size ? '· ' + escapeHtml(v.size) : ''}</div>
-            <div class="ver-notes">${escapeHtml(v.notes)}</div>
-          </div>
-          <button class="ver-dl" onclick="downloadVersion('${app.id}', ${i})">Download</button>
+        <div class="manifest-block">
+          <h2 class="detail-section-title">Version history</h2>
+          ${app.versions.map((v, i) => `
+            <div class="ver-row">
+              <span class="ver-tag ${i===0?'latest':''}">${escapeHtml(v.version)}</span>
+              <div class="ver-info">
+                <div class="ver-date">${escapeHtml(formatDate(v.date))}${v.size ? ' · ' + escapeHtml(v.size) : ''}${i===0 ? ' · Latest' : ''}</div>
+                <div class="ver-notes"${dirAttr(v.notes)}>${escapeHtml(v.notes || '')}</div>
+              </div>
+              <span style="display:flex; gap:4px; flex-shrink:0;">
+              ${!hasFile(v)
+                ? `<button class="ver-dl" disabled title="No file for this version">No file</button>`
+                : (isWeb(app) ? `<button class="ver-dl" data-play="${escapeAttr(app.id)}" data-index="${i}">Play</button>` : '')
+                  + (canDownload(app) ? `<button class="ver-dl" data-install="${escapeAttr(app.id)}" data-index="${i}">Download</button>` : '')}
+              </span>
+            </div>
+          `).join('')}
+          <button class="add-ver-btn admin-only inline-flex" onclick="openVersionModal('${escapeAttr(app.id)}')">+ Add new version</button>
         </div>
-      `).join('')}
-      <button class="add-ver-btn" onclick="promptNewVersion('${app.id}')">+ Add new version</button>
+      </div>
+
+      <aside class="info-card" aria-label="App information">
+        <div class="info-row"><span>Developer</span><span${dirAttr(app.developer)}>${escapeHtml(app.developer || '—')}</span></div>
+        <div class="info-row"><span>Category</span><span${dirAttr(app.category)}>${escapeHtml(app.category)}</span></div>
+        <div class="info-row"><span>Platform</span><span>${escapeHtml(app.platform || '—')}</span></div>
+        <div class="info-row"><span>Version</span><span>${escapeHtml(lv.version || '—')}</span></div>
+        <div class="info-row"><span>Updated</span><span>${escapeHtml(formatDate(latestDate(app)) || '—')}</span></div>
+        <div class="info-row"><span>Size</span><span>${escapeHtml((dlVer && dlVer.size) || lv.size || '—')}</span></div>
+        <div class="info-row"><span>Type</span><span>${isWeb(app) ? 'HTML web app' : 'App file'}</span></div>
+        <div class="info-row"><span>Downloads</span><span>${canDownload(app) ? 'Allowed' : 'Turned off'}</span></div>
+      </aside>
     </div>
   `;
+  // Owner-only switch, placed under the info card
+  if(canEdit){
+    const aside = view.querySelector('.info-card');
+    const panel = document.createElement('div');
+    panel.className = 'admin-panel';
+    panel.innerHTML = `
+      <h3>Owner settings</h3>
+      <div class="switch-row">
+        <div class="sw-text">Allow downloads
+          <small>${isWeb(app) ? 'When off, people can still play it here but can\'t download the HTML.' : 'When off, the Install and Download buttons are hidden.'}</small>
+        </div>
+        <label class="switch"><input type="checkbox" id="detail-allow-download" ${canDownload(app) ? 'checked' : ''} onchange="toggleDownloads('${escapeAttr(app.id)}', this)"><span class="track"></span></label>
+      </div>`;
+    aside.after(panel);
+    // keep the info card and panel together in the right column
+    const col = document.createElement('div');
+    aside.before(col); col.append(aside, panel);
+  }
 }
 
-// Download password gate
+// Buttons next to the stats: Play / Download / Install depending on type and the downloads switch
+function detailActions(app, dlIdx, dlVer){
+  if(!dlVer) return `<button class="install-btn-lg" disabled>Not available yet</button>`;
+  const size = dlVer.size ? ` <span style="font-weight:500;opacity:.75">· ${escapeHtml(dlVer.size)}</span>` : '';
+  if(isWeb(app)){
+    return `<button class="install-btn-lg play-btn-lg" data-play="${escapeAttr(app.id)}" data-index="${dlIdx}">${ICONS.play} Play now</button>`
+      + (canDownload(app) ? `<button class="btn-outline-lg" data-install="${escapeAttr(app.id)}" data-index="${dlIdx}">${downloadSvg()} Download HTML</button>` : '');
+  }
+  if(!canDownload(app)) return `<span class="dl-off-note">${ICONS.lock} Downloads are turned off for this app</span>`;
+  return `<button class="install-btn-lg" data-install="${escapeAttr(app.id)}" data-index="${dlIdx}">${downloadSvg()} Install${size}</button>`;
+}
+
+// Owner switch: turn downloads on/off for one app
+async function toggleDownloads(appId, input){
+  const app = apps.find(a => a.id === appId);
+  if(!app) return;
+  const allow = input.checked;
+  if(isAdminMode()){
+    let passcode = sessionStorage.getItem('admin_passcode');
+    if(!passcode){
+      passcode = prompt('Enter the admin passcode to change this setting:');
+      if(!passcode){ input.checked = !allow; return; }
+    }
+    input.disabled = true;
+    try{
+      const response = await fetch('/api/app-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ appId, allowDownload: allow, passcode })
+      });
+      const result = await response.json();
+      if(result.success){
+        sessionStorage.setItem('admin_passcode', passcode);
+        app.allowDownload = allow;
+        toast(`Downloads turned ${allow ? 'on' : 'off'} and published to GitHub.`);
+        renderDetail();
+      } else {
+        if(response.status === 401) sessionStorage.removeItem('admin_passcode');
+        input.checked = !allow;
+        toast('Could not change the setting: ' + result.error, 'error');
+      }
+    }catch(e){
+      input.checked = !allow;
+      toast('Could not reach the admin helper. Is StartAdmin.bat running?', 'error');
+    }finally{
+      input.disabled = false;
+    }
+  } else {
+    app.allowDownload = allow;
+    await saveApps();
+    toast(`Downloads turned ${allow ? 'on' : 'off'}.`);
+    renderDetail();
+  }
+}
+
+/* ---------- HTML app player ---------- */
+
+function openPlayer(appId, index){
+  openedPlayerFromApp = true;
+  const app = apps.find(a => a.id === appId);
+  const latest = app ? latestDownloadableIndex(app) : -1;
+  location.hash = '#/play/' + encodeURIComponent(appId) + (index != null && index !== latest ? '/' + index : '');
+}
+
+function showPlayer(app, index){
+  const v = app.versions[index];
+  if(!isWeb(app) || !hasFile(v)){
+    toast('This app has no page to open.', 'error');
+    history.replaceState(null, '', '#/app/' + encodeURIComponent(app.id));
+    return;
+  }
+  const url = hasUrl(v) ? safeUrl(v.url) : '';
+  const same = playerState && playerState.appId === app.id && playerState.index === index && document.getElementById('player').classList.contains('open');
+  playerState = { appId: app.id, index, url, html: url ? '' : v.html };
+  document.getElementById('player-icon').innerHTML = iconMarkup(app, 30);
+  document.getElementById('player-title').innerHTML = `<span${dirAttr(app.name)}>${escapeHtml(app.name)}</span><small>v${escapeHtml(v.version)}</small>`;
+  document.title = app.name + ' · Playing';
+  document.getElementById('player').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if(!same) loadPlayerFrame();
+}
+
+function loadPlayerFrame(){
+  const wrap = document.getElementById('player-frame-wrap');
+  const loading = document.getElementById('player-loading');
+  wrap.querySelectorAll('iframe').forEach(f => f.remove());
+  loading.classList.remove('done');
+  const frame = document.createElement('iframe');
+  frame.title = 'App';
+  // Scripts, forms, pop-ups and saving data work; the app can't take over the store page.
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads');
+  frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; microphone; camera; speaker-selection');
+  frame.addEventListener('load', () => { loading.classList.add('done'); try{ frame.focus(); }catch(e){} });
+  if(playerState.url) frame.src = playerState.url;
+  else frame.srcdoc = playerState.html || '';
+  wrap.appendChild(frame);
+}
+
+function hidePlayer(){
+  const p = document.getElementById('player');
+  if(!p.classList.contains('open')) return;
+  p.classList.remove('open');
+  document.getElementById('player-frame-wrap').querySelectorAll('iframe').forEach(f => f.remove());
+  document.body.style.overflow = '';
+  playerState = null;
+  const app = apps.find(a => a.id === currentDetailId);
+  document.title = app ? app.name + ' · App Store' : 'App Store';
+}
+
+function closePlayer(){
+  if(openedPlayerFromApp){ openedPlayerFromApp = false; history.back(); }
+  else if(currentDetailId) location.hash = '#/app/' + encodeURIComponent(currentDetailId);
+  else location.hash = '';
+}
+
+function reloadPlayer(){ if(playerState) loadPlayerFrame(); }
+
+function openPlayerInNewTab(){
+  if(!playerState) return;
+  if(playerState.url){ window.open(playerState.url, '_blank', 'noopener'); return; }
+  const blob = new Blob([playerState.html || ''], { type: 'text/html' });
+  window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+}
+
+function playerFullscreen(){
+  const el = document.getElementById('player-frame-wrap');
+  if(document.fullscreenElement) document.exitFullscreen();
+  else if(el.requestFullscreen) el.requestFullscreen().catch(() => toast('Full screen is not available here.', 'error'));
+}
+
+async function shareApp(){
+  const url = location.href;
+  try{
+    if(navigator.share && /Mobi|Android/i.test(navigator.userAgent)){
+      const app = apps.find(a => a.id === currentDetailId);
+      await navigator.share({ title: app ? app.name : 'App Store', url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    toast('Link copied to clipboard.');
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    prompt('Copy this link:', url);
+  }
+}
+
+/* ---------- Lightbox ---------- */
+
+function openLightbox(list, index){
+  lightboxList = list; lightboxIndex = index;
+  document.getElementById('lightbox').classList.add('open');
+  showLightbox();
+}
+function showLightbox(){
+  document.getElementById('lb-img').src = safeUrl(lightboxList[lightboxIndex]);
+  document.getElementById('lb-count').textContent = `${lightboxIndex + 1} / ${lightboxList.length}`;
+  const multi = lightboxList.length > 1;
+  document.querySelector('.lb-prev').style.display = multi ? '' : 'none';
+  document.querySelector('.lb-next').style.display = multi ? '' : 'none';
+}
+function stepLightbox(d){
+  lightboxIndex = (lightboxIndex + d + lightboxList.length) % lightboxList.length;
+  showLightbox();
+}
+function closeLightbox(){ document.getElementById('lightbox').classList.remove('open'); }
+document.getElementById('lightbox').addEventListener('click', e => { if(e.target.id === 'lightbox') closeLightbox(); });
+
+/* ---------- Downloads (password gate) ---------- */
+
+// Note: this password is checked in the browser, so it only keeps casual visitors out.
 const DOWNLOAD_PASSWORD = '1234';
 let pendingDownloadAppId = null;
 let pendingDownloadIndex = null;
@@ -755,18 +1521,21 @@ function downloadVersion(appId, index){
   const app = apps.find(a => a.id === appId);
   if(!app) return;
   const v = app.versions[index];
-  if(!v.url || v.url === '#'){
-    alert('No download file or link set for this version yet.');
+  if(!canDownload(app)){
+    toast('Downloads are turned off for this app.', 'error');
     return;
   }
-  // Check if already unlocked this session
+  if(!hasFile(v)){
+    toast('No download file or link set for this version yet.', 'error');
+    return;
+  }
   if(sessionStorage.getItem('dl_unlocked') === 'yes'){
     triggerDownload(appId, index);
     return;
   }
-  // Show password modal
   pendingDownloadAppId = appId;
   pendingDownloadIndex = index;
+  document.getElementById('dl-sub').innerHTML = `Enter the download password to get <b${dirAttr(app.name)}>${escapeHtml(app.name)}</b> v${escapeHtml(v.version)}.`;
   document.getElementById('dl-modal-backdrop').classList.add('open');
   document.getElementById('dl-password-input').value = '';
   document.getElementById('dl-error').textContent = '';
@@ -777,27 +1546,35 @@ function triggerDownload(appId, index){
   const app = apps.find(a => a.id === appId);
   if(!app) return;
   const v = app.versions[index];
+  if(!canDownload(app)) return;
+  // Browser-only HTML apps keep their page text instead of a file link
+  const url = hasUrl(v) ? safeUrl(v.url) : (v.html ? URL.createObjectURL(new Blob([v.html], {type:'text/html'})) : '');
+  if(!url) return;
+  const ext = (url.startsWith('blob:') ? '.html' : (url.split('?')[0].match(/\.[a-z0-9]{1,8}$/i) || [''])[0]);
+  const safeName = app.name.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g,'-') || 'app';
   const link = document.createElement('a');
-  link.href = v.url;
-  link.download = `${app.name.replace(/\s+/g,'-')}-${v.version}`;
+  link.href = url;
+  link.download = `${safeName}-${v.version}${ext}`;
+  if(/^https?:/i.test(url) && new URL(url, location.href).origin !== location.origin){
+    link.target = '_blank'; link.rel = 'noopener';
+  }
   document.body.appendChild(link);
   link.click();
   link.remove();
+  toast(`Downloading ${app.name} v${v.version}…`);
 }
 
 function submitDownloadPassword(){
   const entered = document.getElementById('dl-password-input').value;
   if(entered === DOWNLOAD_PASSWORD){
     sessionStorage.setItem('dl_unlocked', 'yes');
+    const id = pendingDownloadAppId, idx = pendingDownloadIndex;
     closeDlModal();
-    if(pendingDownloadAppId !== null){
-      triggerDownload(pendingDownloadAppId, pendingDownloadIndex);
-      pendingDownloadAppId = null;
-      pendingDownloadIndex = null;
-    }
+    if(id !== null) triggerDownload(id, idx);
   } else {
-    const err = document.getElementById('dl-error');
-    err.textContent = 'Incorrect password. Please try again.';
+    document.getElementById('dl-error').textContent = 'Incorrect password. Please try again.';
+    const wrap = document.getElementById('dl-input-wrap');
+    wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
     document.getElementById('dl-password-input').select();
   }
 }
@@ -806,6 +1583,8 @@ function closeDlModal(){
   document.getElementById('dl-modal-backdrop').classList.remove('open');
   document.getElementById('dl-password-input').value = '';
   document.getElementById('dl-error').textContent = '';
+  pendingDownloadAppId = null;
+  pendingDownloadIndex = null;
 }
 
 function toggleDlPasswordVis(){
@@ -813,67 +1592,40 @@ function toggleDlPasswordVis(){
   inp.type = inp.type === 'password' ? 'text' : 'password';
 }
 
-async function promptNewVersion(appId){
-  const app = apps.find(a => a.id === appId);
-  if(!app) return;
-  const version = prompt('New version number (e.g. 1.5.0):');
-  if(!version) return;
-  const notes = prompt('What changed in this version?') || '';
-  const url = prompt('Download URL for this version (leave blank if none):') || '#';
-  const size = prompt('File size (optional):') || '';
-  
-  if (isAdminMode()) {
-    const passcode = prompt('Enter Admin Passcode to push to GitHub:');
-    if (!passcode) {
-      alert('Passcode is required.');
-      return;
-    }
-    sessionStorage.setItem('admin_passcode', passcode);
-    
-    try {
-      const response = await fetch('/api/add-version', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          appId,
-          version,
-          notes,
-          url,
-          size,
-          passcode
-        })
-      });
-      const result = await response.json();
-      if (result.success) {
-        alert('New version added and pushed to GitHub Pages successfully!');
-        await loadApps();
-        if (currentDetailId === appId) renderDetail();
-      } else {
-        alert('Failed to add version: ' + result.error);
-      }
-    } catch (e) {
-      alert('Error connecting to helper: ' + e.message);
-    }
-  } else {
-    // Local / container fallback
-    app.versions.unshift({ version, notes, url, size, date: new Date().toISOString().slice(0,10) });
-    await saveApps();
-    renderDetail();
-    renderHome();
-  }
-}
+/* ---------- Click handling (one listener for cards, chips, installs, screenshots) ---------- */
 
-/* ---- Modal / upload handling ---- */
+document.addEventListener('click', e => {
+  const install = e.target.closest('[data-install]');
+  if(install){ e.stopPropagation(); downloadVersion(install.dataset.install, Number(install.dataset.index)); return; }
+  const play = e.target.closest('[data-play]');
+  if(play){ e.stopPropagation(); openPlayer(play.dataset.play, Number(play.dataset.index)); return; }
+  const chip = e.target.closest('[data-cat]');
+  if(chip){ setFilter(chip.dataset.cat); return; }
+  const shot = e.target.closest('[data-shot]');
+  if(shot){
+    const app = apps.find(a => a.id === currentDetailId);
+    if(app) openLightbox(app.screenshots, Number(shot.dataset.shot));
+    return;
+  }
+  const open = e.target.closest('[data-open]');
+  if(open){ openDetail(open.dataset.open); }
+});
+document.addEventListener('keydown', e => {
+  const card = e.target.closest && e.target.closest('.app-card[data-open]');
+  if(card && (e.key === 'Enter' || e.key === ' ') && e.target === card){ e.preventDefault(); openDetail(card.dataset.open); }
+});
+
+/* ---------- Upload modal ---------- */
 
 function openModal(){
+  if(!canEdit) return;
   document.getElementById('modal-backdrop').classList.add('open');
   if (isAdminMode()) {
     document.getElementById('passcode-container').style.display = 'block';
     const cachedPass = sessionStorage.getItem('admin_passcode');
-    if (cachedPass) {
-      document.getElementById('f-passcode').value = cachedPass;
-    }
+    if (cachedPass) document.getElementById('f-passcode').value = cachedPass;
   }
+  setTimeout(() => document.getElementById('f-name').focus(), 60);
 }
 function closeModal(){
   document.getElementById('modal-backdrop').classList.remove('open');
@@ -889,18 +1641,47 @@ function fileToDataUrl(file){
   });
 }
 
+// Drag & drop onto any file-drop box
+document.querySelectorAll('.file-drop').forEach(zone => {
+  const input = zone.querySelector('input[type=file]');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag');
+    if(!e.dataTransfer.files.length) return;
+    const dt = new DataTransfer();
+    Array.from(e.dataTransfer.files).slice(0, input.multiple ? 500 : 1).forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  });
+});
+
+const MAX_LOCAL = 50 * 1024 * 1024, MAX_BROWSER = 4.5 * 1024 * 1024;
+function checkFileSize(file, noteEl){
+  const max = isAdminMode() ? MAX_LOCAL : MAX_BROWSER;
+  if(file.size > max){
+    noteEl.textContent = isAdminMode()
+      ? `File is too large (${formatSize(file.size)}, limit 50 MB). Use a download link instead.`
+      : `File is too large to store in the browser (limit 4.5 MB). Use a download link instead.`;
+    noteEl.style.color = 'var(--danger)';
+    return false;
+  }
+  noteEl.style.color = '';
+  return true;
+}
+
 document.getElementById('f-icon-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if(!file) return;
   pendingIcon = await fileToDataUrl(file);
-  document.getElementById('icon-preview').innerHTML = `<img class="preview-icon" src="${pendingIcon}">`;
+  document.getElementById('icon-preview').innerHTML = `<img class="preview-icon" src="${pendingIcon}" alt="">`;
 });
 
 document.getElementById('f-banner-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if(!file) return;
   pendingBanner = await fileToDataUrl(file);
-  document.getElementById('banner-preview').innerHTML = `<img class="preview-icon" style="width:100%;height:70px;border-radius:8px" src="${pendingBanner}">`;
+  document.getElementById('banner-preview').innerHTML = `<img class="preview-icon" style="width:100%;height:70px;border-radius:8px" src="${pendingBanner}" alt="">`;
 });
 
 document.getElementById('f-screens-file').addEventListener('change', async e => {
@@ -910,154 +1691,355 @@ document.getElementById('f-screens-file').addEventListener('change', async e => 
   for(const f of files){
     const url = await fileToDataUrl(f);
     pendingScreens.push(url);
-    previews.push(`<img src="${url}">`);
+    previews.push(`<img src="${url}" alt="">`);
   }
   document.getElementById('screens-preview').innerHTML = previews.join('');
 });
 
 document.getElementById('f-app-file').addEventListener('change', async e => {
   const file = e.target.files[0];
+  const note = document.getElementById('file-preview');
   if(!file) return;
-  
-  // Set size automatically if empty
   const sizeInput = document.getElementById('f-size');
-  if (!sizeInput.value) {
-    const mb = file.size / (1024 * 1024);
-    sizeInput.value = mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(file.size / 1024)} KB`;
-  }
-  
-  if (isAdminMode()) {
-    // When running locally, allow up to 50MB
-    if (file.size > 50 * 1024 * 1024) {
-      document.getElementById('file-preview').textContent = 'File is too large (limit 50 MB).';
-      pendingFile = null;
-      return;
-    }
-  } else {
-    // When standalone/browser container, limit to 4.5MB
-    if (file.size > 4.5 * 1024 * 1024) {
-      document.getElementById('file-preview').textContent = 'File too large to store in browser (limit 4.5 MB). Use a download link instead.';
-      pendingFile = null;
-      return;
-    }
-  }
-  
+  if (!sizeInput.value) sizeInput.value = formatSize(file.size);
+  if(!checkFileSize(file, note)){ pendingFile = null; pendingFileName = ''; return; }
+  note.textContent = 'Reading file…';
   pendingFile = await fileToDataUrl(file);
-  document.getElementById('file-preview').textContent = `Ready to attach: ${file.name} (${Math.round(file.size/1024)} KB)`;
+  pendingFileName = file.name;
+  note.textContent = `Ready to attach: ${file.name} (${formatSize(file.size)})`;
 });
 
+/* ---------- HTML app files (upload form + new version) ---------- */
+
+function setUploadType(t){
+  uploadType = t === 'web' ? 'web' : 'file';
+  document.querySelectorAll('#modal-backdrop .seg-opt').forEach(b => {
+    const on = b.dataset.type === uploadType;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on);
+  });
+  document.getElementById('f-file-section').style.display = uploadType === 'web' ? 'none' : '';
+  document.getElementById('f-web-section').style.display = uploadType === 'web' ? '' : 'none';
+  document.getElementById('f-allow-hint').textContent = uploadType === 'web'
+    ? 'People can also download the HTML file. Turn off to let them only play it here.'
+    : 'People can download this app\'s file.';
+  document.getElementById('f-platform').placeholder = uploadType === 'web' ? 'Web' : 'Android, Windows, iOS...';
+}
+
+const SKIP_PARTS = /^(\.|node_modules$|__MACOSX$|Thumbs\.db$|desktop\.ini$)/i;
+
+// Turn picked files into [{file, path}]. Folder picks keep sub-folders but drop the top folder name.
+function collectWebFiles(fileList, fromFolder){
+  const out = [];
+  Array.from(fileList).forEach(f => {
+    let parts = (fromFolder && f.webkitRelativePath ? f.webkitRelativePath : f.name).split('/');
+    if(fromFolder && parts.length > 1) parts = parts.slice(1);
+    if(parts.some(p => SKIP_PARTS.test(p))) return;
+    out.push({ file: f, path: parts.join('/') });
+  });
+  return out;
+}
+
+// Main page = index.html (closest to the top), otherwise the first .html file
+function findEntry(list){
+  const htmls = list.filter(x => /\.html?$/i.test(x.path)).sort((a,b) => a.path.split('/').length - b.path.split('/').length || a.path.length - b.path.length);
+  return htmls.find(x => /(^|\/)index\.html?$/i.test(x.path)) || htmls[0] || null;
+}
+
+function renderWebList(list, elId){
+  const el = document.getElementById(elId);
+  if(!list.length){ el.innerHTML = ''; return; }
+  const entry = findEntry(list);
+  const total = list.reduce((s, x) => s + x.file.size, 0);
+  el.innerHTML = (entry
+      ? `Opens: <b>${escapeHtml(entry.path)}</b>`
+      : `<span style="color:var(--danger)">No .html file found — add the page itself.</span>`)
+    + ` · ${list.length} file${list.length === 1 ? '' : 's'} · ${formatSize(total)}<br>`
+    + list.slice(0, 40).map(x => escapeHtml(x.path)).join('<br>')
+    + (list.length > 40 ? `<br>…and ${list.length - 40} more` : '');
+}
+
+function wireWebPicker(filesId, folderId, listId, setList){
+  document.getElementById(filesId).addEventListener('change', e => { setList(collectWebFiles(e.target.files, false)); renderWebList(getWebList(listId), listId); });
+  document.getElementById(folderId).addEventListener('change', e => { setList(collectWebFiles(e.target.files, true)); renderWebList(getWebList(listId), listId); });
+}
+function getWebList(listId){ return listId === 'f-web-list' ? pendingWebFiles : verWebFiles; }
+wireWebPicker('f-web-files', 'f-web-folder', 'f-web-list', l => { pendingWebFiles = l; });
+wireWebPicker('v-web-files', 'v-web-folder', 'v-web-list', l => { verWebFiles = l; });
+
+// Read the picked files for sending: [{path, data:'data:...;base64,...'}]
+async function readWebFiles(list){
+  const total = list.reduce((s, x) => s + x.file.size, 0);
+  const max = isAdminMode() ? MAX_LOCAL : MAX_BROWSER;
+  if(total > max) throw new Error(`These files are too large together (${formatSize(total)}, limit ${formatSize(max)}).`);
+  const out = [];
+  for(const x of list) out.push({ path: x.path, data: await fileToDataUrl(x.file) });
+  return out;
+}
+
 function resetForm(){
-  ['f-name','f-dev','f-category','f-platform','f-desc','f-version','f-size','f-url','f-notes','f-passcode'].forEach(id => {
+  ['f-name','f-dev','f-category','f-platform','f-desc','f-version','f-size','f-url','f-notes',
+   'f-icon-file','f-banner-file','f-screens-file','f-app-file','f-web-files','f-web-folder'].forEach(id => {
     const el = document.getElementById(id);
     if(el) el.value = '';
   });
-  ['f-icon-file','f-banner-file','f-screens-file','f-app-file'].forEach(id => {
-    const el = document.getElementById(id);
-    if(el) el.value = '';
-  });
-  document.getElementById('icon-preview').innerHTML = '';
-  document.getElementById('banner-preview').innerHTML = '';
-  document.getElementById('screens-preview').innerHTML = '';
+  pendingWebFiles = [];
+  document.getElementById('f-web-list').innerHTML = '';
+  document.getElementById('f-allow-download').checked = true;
+  setUploadType('file');
+  ['icon-preview','banner-preview','screens-preview'].forEach(id => document.getElementById(id).innerHTML = '');
   document.getElementById('file-preview').textContent = '';
-  document.getElementById('modal-error').textContent = '';
-  pendingIcon = null; pendingBanner = null; pendingScreens = []; pendingFile = null;
+  setStatus('modal-error', '');
+  pendingIcon = null; pendingBanner = null; pendingScreens = []; pendingFile = null; pendingFileName = '';
 }
 
 async function submitNewApp(){
+  const isWebUpload = uploadType === 'web';
   const name = document.getElementById('f-name').value.trim();
   const developer = document.getElementById('f-dev').value.trim();
   const category = document.getElementById('f-category').value.trim() || 'General';
-  const platform = document.getElementById('f-platform').value.trim() || 'All platforms';
+  const platform = document.getElementById('f-platform').value.trim() || (isWebUpload ? 'Web' : 'All platforms');
   const desc = document.getElementById('f-desc').value.trim();
   const version = document.getElementById('f-version').value.trim();
-  const size = document.getElementById('f-size').value.trim();
-  const url = document.getElementById('f-url').value.trim();
+  let size = document.getElementById('f-size').value.trim();
+  const url = isWebUpload ? '' : document.getElementById('f-url').value.trim();
   const notes = document.getElementById('f-notes').value.trim();
-  const err = document.getElementById('modal-error');
+  const allowDownload = document.getElementById('f-allow-download').checked;
 
-  if(!name || !version){
-    err.textContent = 'App name and version are required.';
-    return;
+  if(!name || !version){ setStatus('modal-error', 'App name and version are required.'); return; }
+  let entry = null;
+  if(isWebUpload){
+    entry = findEntry(pendingWebFiles);
+    if(!entry){ setStatus('modal-error', 'Choose the .html file (or a folder that has one).'); return; }
+    if(!size) size = formatSize(pendingWebFiles.reduce((s, x) => s + x.file.size, 0));
+  } else if(!(url || pendingFile)){
+    setStatus('modal-error', 'Add a download link, or attach an app file.'); return;
   }
-  const downloadTarget = url || pendingFile;
-  if(!downloadTarget){
-    err.textContent = 'Add a download link, or attach an app file.';
-    return;
-  }
-  err.textContent = '';
 
   if (isAdminMode()) {
     const passcode = document.getElementById('f-passcode').value.trim();
-    if (!passcode) {
-      err.textContent = 'Admin passcode is required.';
-      return;
-    }
+    if (!passcode) { setStatus('modal-error', 'Admin passcode is required.'); return; }
     sessionStorage.setItem('admin_passcode', passcode);
-    
-    err.textContent = 'Uploading app and syncing to GitHub... Please wait.';
-    err.style.color = 'var(--accent)';
-    
+    setBusy('upload-submit', true, 'Publishing…');
     try {
+      let webFiles = null;
+      if(isWebUpload){
+        setStatus('modal-error', 'Reading files…', 'info');
+        webFiles = await readWebFiles(pendingWebFiles);
+      }
+      setStatus('modal-error', 'Uploading app and syncing to GitHub… Please wait.', 'info');
       const response = await fetch('/api/upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
         body: JSON.stringify({
+          type: isWebUpload ? 'web' : 'file', allowDownload,
           name, developer, category, platform,
           description: desc, version, size, url, notes,
-          icon: pendingIcon,
-          banner: pendingBanner,
-          screenshots: pendingScreens,
-          file: pendingFile,
+          icon: pendingIcon, banner: pendingBanner, screenshots: pendingScreens,
+          file: (isWebUpload || url) ? null : pendingFile, fileName: pendingFileName,
+          webFiles,
           passcode
         })
       });
-      
       const result = await response.json();
       if (result.success) {
-        alert('App uploaded and published to GitHub successfully!');
+        toast(isWebUpload ? 'HTML app published. Anyone can open it now.' : 'App uploaded and published to GitHub.');
         closeModal();
         await loadApps();
       } else {
-        err.textContent = 'Upload failed: ' + result.error;
-        err.style.color = '#F28B82';
+        setStatus('modal-error', 'Upload failed: ' + result.error);
       }
     } catch (e) {
-      err.textContent = 'Error connecting to helper: ' + e.message;
-      err.style.color = '#F28B82';
+      setStatus('modal-error', /too large/.test(e.message) ? e.message : 'Could not reach the admin helper. Is StartAdmin.bat running? (' + e.message + ')');
+    } finally {
+      setBusy('upload-submit', false);
     }
   } else {
-    // Standalone fallback (localStorage / window.storage)
+    // Browser-only mode: an HTML app is stored as its page text (single-file apps only)
+    let firstVersion;
+    if(isWebUpload){
+      if(entry.file.size > MAX_BROWSER){ setStatus('modal-error', 'That page is too large to keep in the browser (limit 4.5 MB).'); return; }
+      firstVersion = { version, notes: notes || 'Initial release.', url: '', html: await entry.file.text(), size, date: new Date().toISOString().slice(0,10) };
+    } else {
+      firstVersion = { version, notes: notes || 'Initial release.', url: url || pendingFile, size, date: new Date().toISOString().slice(0,10) };
+    }
     apps.unshift({
-      id: 'app-' + Date.now(),
+      id: 'app-' + Date.now(), type: isWebUpload ? 'web' : 'file', allowDownload,
       name, developer: developer || 'Unknown developer', category, platform,
       icon: pendingIcon || '', banner: pendingBanner || '', screenshots: pendingScreens,
       description: desc || 'No description yet.',
       rating: null, ratingCount: '0', downloads: '0',
-      versions: [{ version, notes: notes || 'Initial release.', url: downloadTarget, size, date: new Date().toISOString().slice(0,10) }]
+      versions: [firstVersion]
     });
-
+    apps = normalizeApps(apps);
     await saveApps();
     closeModal();
     showHome();
-    renderHome();
+    toast('App added.');
   }
 }
 
-document.getElementById('search-input').addEventListener('input', e => {
-  searchTerm = e.target.value;
-  renderHome();
+/* ---------- Add version modal ---------- */
+
+function openVersionModal(appId){
+  const app = apps.find(a => a.id === appId);
+  if(!app || !canEdit) return;
+  versionAppId = appId;
+  document.getElementById('v-sub').innerHTML = `Publish an update for <b${dirAttr(app.name)}>${escapeHtml(app.name)}</b>. Current version: ${escapeHtml((app.versions[0]||{}).version || '—')}.`;
+  document.getElementById('v-passcode-container').style.display = isAdminMode() ? 'block' : 'none';
+  document.getElementById('v-file-section').style.display = isWeb(app) ? 'none' : '';
+  document.getElementById('v-web-section').style.display = isWeb(app) ? '' : 'none';
+  const cached = sessionStorage.getItem('admin_passcode');
+  if(cached) document.getElementById('v-passcode').value = cached;
+  document.getElementById('version-modal-backdrop').classList.add('open');
+  setTimeout(() => document.getElementById('v-version').focus(), 60);
+}
+function closeVersionModal(){
+  document.getElementById('version-modal-backdrop').classList.remove('open');
+  ['v-version','v-size','v-notes','v-url','v-file','v-web-files','v-web-folder'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('v-file-preview').textContent = '';
+  document.getElementById('v-web-list').innerHTML = '';
+  verWebFiles = [];
+  setStatus('v-error', '');
+  pendingVerFile = null; pendingVerFileName = ''; versionAppId = null;
+}
+document.getElementById('v-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  const note = document.getElementById('v-file-preview');
+  if(!file) return;
+  const sizeInput = document.getElementById('v-size');
+  if(!sizeInput.value) sizeInput.value = formatSize(file.size);
+  if(!checkFileSize(file, note)){ pendingVerFile = null; pendingVerFileName = ''; return; }
+  note.textContent = 'Reading file…';
+  pendingVerFile = await fileToDataUrl(file);
+  pendingVerFileName = file.name;
+  note.textContent = `Ready to attach: ${file.name} (${formatSize(file.size)})`;
 });
 
-// App Remote Control functions
+async function submitNewVersion(){
+  const app = apps.find(a => a.id === versionAppId);
+  if(!app) return closeVersionModal();
+  const web = isWeb(app);
+  const version = document.getElementById('v-version').value.trim();
+  const notes = document.getElementById('v-notes').value.trim();
+  const url = web ? '' : document.getElementById('v-url').value.trim();
+  let size = document.getElementById('v-size').value.trim();
+  if(!version){ setStatus('v-error', 'Version number is required.'); return; }
+  if(app.versions.some(v => String(v.version) === version)){ setStatus('v-error', `Version ${version} already exists for this app.`); return; }
+  let entry = null;
+  if(web){
+    entry = findEntry(verWebFiles);
+    if(!entry){ setStatus('v-error', 'Choose the new .html file (or a folder that has one).'); return; }
+    if(!size) size = formatSize(verWebFiles.reduce((s, x) => s + x.file.size, 0));
+  } else if(!url && !pendingVerFile){
+    setStatus('v-error', 'Attach the update file or add a download link, so people can install it.'); return;
+  }
+
+  if (isAdminMode()) {
+    const passcode = document.getElementById('v-passcode').value.trim();
+    if(!passcode){ setStatus('v-error', 'Admin passcode is required.'); return; }
+    sessionStorage.setItem('admin_passcode', passcode);
+    setBusy('v-submit', true, 'Publishing…');
+    try {
+      let webFiles = null;
+      if(web){
+        setStatus('v-error', 'Reading files…', 'info');
+        webFiles = await readWebFiles(verWebFiles);
+      }
+      setStatus('v-error', 'Publishing version and syncing to GitHub… Please wait.', 'info');
+      const response = await fetch('/api/add-version', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          appId: app.id, version, notes, size,
+          url: url || '',
+          file: (web || url) ? null : pendingVerFile,
+          fileName: pendingVerFileName,
+          webFiles,
+          passcode
+        })
+      });
+      const result = await response.json();
+      if (result.success) {
+        const id = app.id;
+        closeVersionModal();
+        toast(`Version ${version} published to GitHub.`);
+        await loadApps();
+        if (currentDetailId === id) renderDetail();
+      } else {
+        setStatus('v-error', 'Failed to add version: ' + result.error);
+      }
+    } catch (e) {
+      setStatus('v-error', /too large/.test(e.message) ? e.message : 'Could not reach the admin helper. Is StartAdmin.bat running? (' + e.message + ')');
+    } finally {
+      setBusy('v-submit', false);
+    }
+  } else {
+    const nv = { version, notes: notes || 'Version update.', size, date: new Date().toISOString().slice(0,10) };
+    if(web){ nv.url = ''; nv.html = await entry.file.text(); }
+    else nv.url = url || pendingVerFile;
+    app.versions.unshift(nv);
+    await saveApps();
+    closeVersionModal();
+    renderDetail();
+    toast(`Version ${version} added.`);
+  }
+}
+
+/* ---------- Search, sort, keyboard ---------- */
+
+let searchTimer = null;
+document.getElementById('search-input').addEventListener('input', e => {
+  document.getElementById('search-wrap').classList.toggle('has-text', !!e.target.value);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTerm = e.target.value;
+    if(currentDetailId) showHome(); else renderHome();
+  }, 120);
+});
+document.getElementById('sort-select').addEventListener('change', e => { sortMode = e.target.value; renderHome(); });
+
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(document.getElementById('player').classList.contains('open')){
+    if(e.key === 'Escape' && !document.fullscreenElement) closePlayer();
+    return;
+  }
+  if(e.key === '/' && !typing){ e.preventDefault(); focusSearch(); return; }
+  if(document.getElementById('lightbox').classList.contains('open')){
+    if(e.key === 'Escape') closeLightbox();
+    if(e.key === 'ArrowLeft') stepLightbox(-1);
+    if(e.key === 'ArrowRight') stepLightbox(1);
+    return;
+  }
+  if(e.key !== 'Escape') return;
+  if(document.getElementById('dl-modal-backdrop').classList.contains('open')) return closeDlModal();
+  if(document.getElementById('version-modal-backdrop').classList.contains('open')) return closeVersionModal();
+  if(document.getElementById('modal-backdrop').classList.contains('open')) return closeModal();
+  if(document.getElementById('control-modal-backdrop').classList.contains('open')) return closeControlModal();
+  if(typing && document.activeElement.id === 'search-input' && document.activeElement.value) return clearSearch();
+  if(currentDetailId) goBack();
+});
+
+// Click outside a modal closes it
+['modal-backdrop','control-modal-backdrop','version-modal-backdrop','dl-modal-backdrop'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('mousedown', e => { el._downOnBackdrop = e.target === el; });
+  el.addEventListener('click', e => {
+    if(e.target !== el || !el._downOnBackdrop) return;
+    ({ 'modal-backdrop': closeModal, 'control-modal-backdrop': closeControlModal,
+       'version-modal-backdrop': closeVersionModal, 'dl-modal-backdrop': closeDlModal })[id]();
+  });
+});
+
+/* ---------- App remote control ---------- */
+
 async function openControlModal() {
+  if(!isAdminMode()) return;
   document.getElementById('control-modal-backdrop').classList.add('open');
   const cachedPass = sessionStorage.getItem('admin_passcode');
-  if (cachedPass) {
-    document.getElementById('ctrl-passcode').value = cachedPass;
-  }
-  document.getElementById('ctrl-error').textContent = 'Loading settings...';
-  document.getElementById('ctrl-error').style.color = 'var(--text-mid)';
-  
+  if (cachedPass) document.getElementById('ctrl-passcode').value = cachedPass;
+  setStatus('ctrl-error', 'Loading settings…', 'info');
   try {
     const response = await fetch('/api/control?v=' + Date.now(), { cache: 'no-store' });
     if (response.ok) {
@@ -1070,72 +2052,64 @@ async function openControlModal() {
       document.getElementById('ctrl-force-close-msg').value = data.forceCloseMessage || '';
       document.getElementById('ctrl-under-dev').checked = !!data.underDevelopment;
       document.getElementById('ctrl-under-dev-msg').value = data.underDevelopmentMessage || '';
-      document.getElementById('ctrl-error').textContent = '';
+      setStatus('ctrl-error', data.lastUpdated ? `Last published: ${data.lastUpdated}` : '', 'info');
     } else {
-      document.getElementById('ctrl-error').textContent = 'Failed to load current settings.';
-      document.getElementById('ctrl-error').style.color = '#F28B82';
+      setStatus('ctrl-error', 'Failed to load current settings.');
     }
   } catch (e) {
-    document.getElementById('ctrl-error').textContent = 'Error loading settings: ' + e.message;
-    document.getElementById('ctrl-error').style.color = '#F28B82';
+    setStatus('ctrl-error', 'Error loading settings: ' + e.message);
   }
 }
 
 function closeControlModal() {
   document.getElementById('control-modal-backdrop').classList.remove('open');
-  document.getElementById('ctrl-error').textContent = '';
+  setStatus('ctrl-error', '');
 }
 
 async function submitControlSettings() {
-  const latestVersion = document.getElementById('ctrl-version').value.trim();
-  const latestVersionName = document.getElementById('ctrl-version-name').value.trim();
-  const updateMessage = document.getElementById('ctrl-update-msg').value.trim();
-  const updateUrl = document.getElementById('ctrl-update-url').value.trim();
+  const v = id => document.getElementById(id).value.trim();
+  const passcode = v('ctrl-passcode');
+  if (!passcode) { setStatus('ctrl-error', 'Admin passcode is required.'); return; }
   const forceClose = document.getElementById('ctrl-force-close').checked;
-  const forceCloseMessage = document.getElementById('ctrl-force-close-msg').value.trim();
-  const underDevelopment = document.getElementById('ctrl-under-dev').checked;
-  const underDevelopmentMessage = document.getElementById('ctrl-under-dev-msg').value.trim();
-  const passcode = document.getElementById('ctrl-passcode').value.trim();
-  
-  if (!passcode) {
-    document.getElementById('ctrl-error').textContent = 'Admin passcode is required.';
-    document.getElementById('ctrl-error').style.color = '#F28B82';
-    return;
-  }
-  
+  if (forceClose && !confirm('Force-close will block the app for every user until you turn it off. Publish anyway?')) return;
+
   sessionStorage.setItem('admin_passcode', passcode);
-  document.getElementById('ctrl-error').textContent = 'Saving settings and syncing to GitHub... Please wait.';
-  document.getElementById('ctrl-error').style.color = 'var(--accent)';
-  
+  setStatus('ctrl-error', 'Saving settings and syncing to GitHub… Please wait.', 'info');
+  setBusy('ctrl-submit', true, 'Publishing…');
   try {
     const response = await fetch('/api/control', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
       body: JSON.stringify({
-        latestVersion, latestVersionName, updateMessage, updateUrl,
-        forceClose, forceCloseMessage, underDevelopment, underDevelopmentMessage,
+        latestVersion: v('ctrl-version'), latestVersionName: v('ctrl-version-name'),
+        updateMessage: v('ctrl-update-msg'), updateUrl: v('ctrl-update-url'),
+        forceClose, forceCloseMessage: v('ctrl-force-close-msg'),
+        underDevelopment: document.getElementById('ctrl-under-dev').checked,
+        underDevelopmentMessage: v('ctrl-under-dev-msg'),
         passcode
       })
     });
-    
     const result = await response.json();
     if (result.success) {
-      alert('Remote control settings updated and published successfully!');
+      toast('Remote control settings published.');
       closeControlModal();
     } else {
-      document.getElementById('ctrl-error').textContent = 'Update failed: ' + result.error;
-      document.getElementById('ctrl-error').style.color = '#F28B82';
+      setStatus('ctrl-error', 'Update failed: ' + result.error);
     }
   } catch (e) {
-    document.getElementById('ctrl-error').textContent = 'Error connecting to helper: ' + e.message;
-    document.getElementById('ctrl-error').style.color = '#F28B82';
+    setStatus('ctrl-error', 'Could not reach the admin helper: ' + e.message);
+  } finally {
+    setBusy('ctrl-submit', false);
   }
 }
 
-// Setup admin mode styles
+/* ---------- Start ---------- */
+
+if (canEdit) document.body.classList.add('can-edit');
 if (isAdminMode()) {
   document.getElementById('admin-badge').style.display = 'flex';
   document.getElementById('rail-control-btn').style.display = 'flex';
+  document.body.classList.add('can-control');
 }
 
 loadApps();
